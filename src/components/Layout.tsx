@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, Bell, TrendingUp, CalendarDays, BookOpen, Building2, ChevronDown, ChevronRight, Briefcase, Calculator, Crown, DatabaseBackup, Factory, Fuel, HardHat, FileText, HandCoins, LayoutDashboard, LogOut, Menu, Package, Pickaxe, Route, ShieldCheck, Truck, Users, Wallet, X } from 'lucide-react'
+import { Banknote, ReceiptText, Settings, BarChart3, Bell, TrendingUp, CalendarDays, BookOpen, Building2, ChevronDown, ChevronRight, Briefcase, Calculator, Crown, DatabaseBackup, Factory, Fuel, HardHat, FileText, HandCoins, LayoutDashboard, LogOut, Menu, Package, Pickaxe, Route, ShieldCheck, Truck, Users, Wallet, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth, ROLE_LABEL } from '../lib/auth'
 import { useAll } from '../lib/store'
@@ -12,22 +12,23 @@ import { ITEM_ICON } from '../lib/navMeta'
 import { RangeSlotCtx } from './ui'
 import { dieselStats, pendingPurchases, pendingSales } from '../lib/calc'
 
+const GROUP_TINT: Record<string, string> = { ops: 'bg-amber-100 text-amber-600', trade: 'bg-violet-100 text-violet-600', money: 'bg-emerald-100 text-emerald-600', people: 'bg-pink-100 text-pink-600', insight: 'bg-sky-100 text-sky-600', admin: 'bg-slate-200 text-slate-700' }
 type NavItem = { to: string; label: string; m: ModuleKey; icon?: ReactNode }
 const GROUPS: { key: string; label: string; hint: string; icon: ReactNode; items: NavItem[] }[] = [
   { key: 'ops', label: 'Operations', hint: 'Mine, plant, trucks', icon: <Factory size={18} />, items: [
     { to: '/mining', label: 'Mining', m: 'mining' }, { to: '/plant', label: 'Plant Production', m: 'plant' },
     { to: '/vehicles', label: 'Trucks & Trips', m: 'vehicles' }, { to: '/diesel', label: 'Diesel Stock & Issue', m: 'diesel' },
     { to: '/transport', label: 'Transport / Carting', m: 'transport' } ] },
-  { key: 'trade', label: 'Sales & Purchase', hint: 'Bills & parties', icon: <FileText size={18} />, items: [
+  { key: 'trade', label: 'Sales & Purchase', hint: 'Bills & parties', icon: <ReceiptText size={18} />, items: [
     { to: '/sales', label: 'Sales & Customers', m: 'sales' }, { to: '/purchases', label: 'Purchase & Suppliers', m: 'purchases' } ] },
-  { key: 'money', label: 'Money', hint: 'Cash & ledgers', icon: <Wallet size={18} />, items: [
+  { key: 'money', label: 'Money', hint: 'Cash & ledgers', icon: <Banknote size={18} />, items: [
     { to: '/expenses', label: 'Daily Expenses', m: 'expenses' }, { to: '/payments', label: 'Payments', m: 'payments' },
     { to: '/accounting', label: 'Accounts & Ledgers', m: 'accounting' } ] },
   { key: 'people', label: 'People', hint: 'Staff & salary', icon: <Users size={18} />, items: [
     { to: '/staff', label: 'Staff & Salary', m: 'staff' } ] },
   { key: 'insight', label: 'Reports', hint: 'All reports', icon: <BarChart3 size={18} />, items: [
     { to: '/reports', label: 'Reports & Analytics', m: 'reports' } ] },
-  { key: 'admin', label: 'Settings', hint: 'Users & backup', icon: <ShieldCheck size={18} />, items: [
+  { key: 'admin', label: 'Settings', hint: 'Users & backup', icon: <Settings size={18} />, items: [
     { to: '/units', label: 'Company & Units', m: 'units' }, { to: '/lists', label: 'Dropdown Lists', m: 'units' }, { to: '/users', label: 'User Management', m: 'users' },
     { to: '/backup', label: 'Backup & Restore', m: 'backup' } ] },
 ]
@@ -97,13 +98,13 @@ export default function Layout() {
   }, [d, scopeFn])
 
   const groupOf = (path: string) => GROUPS.find(g => g.items.some(it => it.to !== '/' && path.startsWith(it.to)))?.key ?? ''
-  const [openGroups, setOpenGroups] = useState<string[]>(() => [groupOf(loc.pathname)].filter(Boolean))
+  const [openGroups, setOpenGroups] = useState<string[]>(() => Array.from(new Set(['ops', groupOf(loc.pathname)].filter(Boolean))))
   useEffect(() => { const g = groupOf(loc.pathname); if (g) setOpenGroups(o => (o.includes(g) ? o : [...o, g])) }, [loc.pathname])
   const links = (
     <nav className="flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden px-3 py-1 scroll-thin">
       {can('dashboard') && (
         <NavLink to="/" end onClick={() => setOpen(false)} className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl px-2.5 py-2 text-[14px] font-bold transition', isActive ? 'bg-gradient-to-r from-[#3b82f6] to-[#1d4ed8] text-white shadow-lg shadow-blue-600/25' : 'text-slate-800 hover:bg-slate-100')}>
-          {({ isActive }) => <><span className={cx('flex h-9 w-9 items-center justify-center rounded-xl', isActive ? 'bg-white/25' : 'border border-slate-200 bg-slate-50 text-slate-600')}><LayoutDashboard size={18} /></span>Dashboard</>}
+          {({ isActive }) => <><span className={cx('flex h-9 w-9 items-center justify-center rounded-xl', isActive ? 'bg-white/25' : 'bg-blue-100 text-blue-600')}><LayoutDashboard size={18} /></span>Dashboard</>}
         </NavLink>
       )}
       {GROUPS.map(g => {
@@ -115,7 +116,7 @@ export default function Layout() {
           <div key={g.key}>
             <button onClick={() => setOpenGroups(o => (expanded ? o.filter(x => x !== g.key) : [...o, g.key]))} aria-expanded={expanded}
               className={cx('flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition', current ? 'bg-blue-50/70' : 'hover:bg-slate-100')}>
-              <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border', current ? 'border-blue-200 bg-blue-50 text-blue-600' : 'border-slate-200 bg-slate-50 text-slate-600')}>{g.icon}</span>
+              <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', GROUP_TINT[g.key], current && 'ring-2 ring-blue-300')}>{g.icon}</span>
               <span className="min-w-0 flex-1 whitespace-nowrap text-[14px] font-bold text-slate-900">{g.label}</span>
               {expanded ? <ChevronDown size={16} className="shrink-0 text-slate-400" /> : <ChevronRight size={16} className="shrink-0 text-slate-400" />}
             </button>
