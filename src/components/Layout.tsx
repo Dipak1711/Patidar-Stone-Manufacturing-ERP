@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, Bell, TrendingUp, CalendarDays, BookOpen, Building2, ChevronDown, ChevronRight, DatabaseBackup, Factory, FileText, HandCoins, LayoutDashboard, LogOut, Menu, Package, Pickaxe, Route, ShieldCheck, Truck, Users, Wallet, X } from 'lucide-react'
+import { BarChart3, Bell, TrendingUp, CalendarDays, BookOpen, Building2, ChevronDown, ChevronRight, DatabaseBackup, Factory, Fuel, FileText, HandCoins, LayoutDashboard, LogOut, Menu, Package, Pickaxe, Route, ShieldCheck, Truck, Users, Wallet, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth, ROLE_LABEL } from '../lib/auth'
 import { useAll } from '../lib/store'
@@ -28,6 +28,17 @@ const GROUPS: { key: string; label: string; hint: string; icon: ReactNode; items
     { to: '/units', label: 'Company & Units', m: 'units' }, { to: '/users', label: 'User Management', m: 'users' },
     { to: '/backup', label: 'Backup & Restore', m: 'backup' } ] },
 ]
+
+const ITEM_ICON: Record<string, [ReactNode, string]> = {
+  '/mining': [<Pickaxe size={18} />, 'bg-amber-100 text-amber-700'], '/plant': [<Factory size={18} />, 'bg-sky-100 text-sky-700'],
+  '/vehicles': [<Truck size={18} />, 'bg-indigo-100 text-indigo-700'], '/diesel': [<Fuel size={18} />, 'bg-rose-100 text-rose-700'],
+  '/transport': [<Route size={18} />, 'bg-teal-100 text-teal-700'], '/sales': [<FileText size={18} />, 'bg-violet-100 text-violet-700'],
+  '/purchases': [<Package size={18} />, 'bg-orange-100 text-orange-700'], '/expenses': [<Wallet size={18} />, 'bg-emerald-100 text-emerald-700'],
+  '/payments': [<HandCoins size={18} />, 'bg-blue-100 text-blue-700'], '/accounting': [<BookOpen size={18} />, 'bg-cyan-100 text-cyan-700'],
+  '/staff': [<Users size={18} />, 'bg-pink-100 text-pink-700'], '/reports': [<BarChart3 size={18} />, 'bg-yellow-100 text-yellow-700'],
+  '/units': [<Building2 size={18} />, 'bg-slate-200 text-slate-700'], '/users': [<ShieldCheck size={18} />, 'bg-lime-100 text-lime-700'],
+  '/backup': [<DatabaseBackup size={18} />, 'bg-fuchsia-100 text-fuchsia-700'],
+}
 
 export function Skyline({ className }: { className?: string }) {
   return (
@@ -83,13 +94,12 @@ export default function Layout() {
   const [openGroup, setOpenGroup] = useState(groupOf(loc.pathname))
   useEffect(() => { const g = groupOf(loc.pathname); if (g) setOpenGroup(g) }, [loc.pathname])
   const links = (
-    <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 py-2 scroll-thin">
+    <nav className="flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden px-3 py-1 scroll-thin">
       {can('dashboard') && (
-        <NavLink to="/" end onClick={() => setOpen(false)} className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] font-bold transition', isActive ? 'bg-blue-500 text-white shadow-lg shadow-blue-950/40' : 'text-slate-100 hover:bg-white/10')}>
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15"><LayoutDashboard size={18} /></span>Dashboard
+        <NavLink to="/" end onClick={() => setOpen(false)} className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl px-2.5 py-2 text-[14px] font-bold transition', isActive ? 'bg-gradient-to-r from-[#3b82f6] to-[#1d4ed8] text-white shadow-lg shadow-blue-600/25' : 'text-slate-800 hover:bg-slate-100')}>
+          {({ isActive }) => <><span className={cx('flex h-9 w-9 items-center justify-center rounded-xl', isActive ? 'bg-white/25' : 'border border-slate-200 bg-slate-50 text-slate-600')}><LayoutDashboard size={18} /></span>Dashboard</>}
         </NavLink>
       )}
-      <p className="px-2.5 pb-0.5 pt-2.5 text-[10.5px] font-bold uppercase tracking-wider text-blue-300/70">Sections</p>
       {GROUPS.map(g => {
         const items = g.items.filter(it => can(it.m))
         if (!items.length) return null
@@ -98,17 +108,23 @@ export default function Layout() {
         return (
           <div key={g.key}>
             <button onClick={() => setOpenGroup(expanded ? '' : g.key)} aria-expanded={expanded}
-              className={cx('flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition', current ? 'bg-white/10' : 'hover:bg-white/5')}>
-              <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition', current ? 'bg-blue-500 text-white' : 'bg-white/10 text-blue-100')}>{g.icon}</span>
-              <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold leading-tight text-white">{g.label}</span><span className="block truncate text-[10.5px] leading-tight text-blue-200/70">{g.hint}</span></span>
-              <ChevronDown size={15} className={cx('shrink-0 text-blue-200/70 transition', expanded && 'rotate-180')} />
+              className={cx('flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition', current ? 'bg-blue-50/70' : 'hover:bg-slate-100')}>
+              <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border', current ? 'border-blue-200 bg-blue-50 text-blue-600' : 'border-slate-200 bg-slate-50 text-slate-600')}>{g.icon}</span>
+              <span className="min-w-0 flex-1 whitespace-nowrap text-[14px] font-bold text-slate-900">{g.label}</span>
+              {expanded ? <ChevronDown size={16} className="shrink-0 text-slate-400" /> : <ChevronRight size={16} className="shrink-0 text-slate-400" />}
             </button>
             {expanded && (
-              <div className="pop ml-[26px] mt-0.5 space-y-0.5 border-l border-white/15 pb-1 pl-3">
-                {items.map(it => (
-                  <NavLink key={it.to} to={it.to} onClick={() => setOpen(false)}
-                    className={({ isActive }) => cx('block rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition', isActive ? 'bg-blue-500 text-white shadow' : 'text-blue-100 hover:bg-white/10 hover:text-white')}>{it.label}</NavLink>
-                ))}
+              <div className="pop ml-[22px] mt-1 space-y-0.5 border-l border-slate-200 pl-3">
+                {items.map(it => {
+                  const [ic, tint] = ITEM_ICON[it.to] ?? [null, 'bg-slate-100 text-slate-600']
+                  return (
+                    <NavLink key={it.to} to={it.to} onClick={() => setOpen(false)}
+                      className={({ isActive }) => cx('flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-[13px] transition', isActive ? 'bg-blue-50 font-bold text-slate-900 ring-1 ring-blue-200' : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900')}>
+                      <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', tint)}>{ic}</span>
+                      <span className="truncate">{it.label}</span>
+                    </NavLink>
+                  )
+                })}
               </div>
             )}
           </div>
@@ -117,23 +133,31 @@ export default function Layout() {
     </nav>
   )
   const brand = (
-    <div className="px-4 pb-2 pt-4 text-center">
-      <img src={`${import.meta.env.BASE_URL}img/logo.png`} alt="" className="mx-auto h-14 w-auto object-contain" />
-      <p className="mt-1 text-xl font-extrabold leading-tight text-white">{company.split(' ').slice(0, 2).join(' ')} ERP</p>
-      <p className="text-xs text-blue-200">Manufacturing Management</p>
+    <div className="flex items-center gap-3 px-4 pb-3 pt-5">
+      <span className="flex h-11 w-14 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100"><img src={`${import.meta.env.BASE_URL}img/logo.png`} alt="" className="h-9 w-auto object-contain" /></span>
+      <span className="min-w-0"><span className="block truncate text-[17px] font-extrabold leading-tight tracking-tight text-slate-900">{company.split(' ').slice(0, 2).join(' ')}</span><span className="block whitespace-nowrap text-[9.5px] font-bold uppercase tracking-[.1em] text-blue-600">Manufacturing ERP</span></span>
     </div>
   )
-  const side = 'bg-gradient-to-b from-[#0b2a5b] via-[#0a2149] to-[#081a3a]'
-  const signOut = <div className="relative h-[clamp(5.5rem,16vh,10rem)] shrink-0 overflow-hidden"><img src={`${import.meta.env.BASE_URL}img/sidebar-art.jpg`} alt="" className="absolute inset-0 h-full w-full object-cover object-center" /><div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-[#081a3a] to-transparent" /></div>
+  const side = 'bg-[#fcfcfd] border-r border-slate-200'
+  const sideStyle = {}
+  const signOut = (
+    <div className="shrink-0 space-y-2 p-3">
+      <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-2.5 py-2 ring-1 ring-slate-200">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">{initials}</span>
+        <span className="min-w-0 flex-1"><span className="block truncate text-[12.5px] font-bold leading-tight text-slate-800">{user?.name}</span><span className="block text-[10.5px] leading-tight text-slate-500">{user && ROLE_LABEL[user.role]}</span></span>
+        <button onClick={logout} title="Sign out" aria-label="Sign out" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"><LogOut size={16} /></button>
+      </div>
+    </div>
+  )
   const bottom = [
-    { to: '/', label: 'Home', icon: <LayoutDashboard size={18} />, m: 'dashboard' as ModuleKey },
-    { to: '/expenses', label: 'Expense', icon: <Wallet size={18} />, m: 'expenses' as ModuleKey },
-    { to: '/mining', label: 'Mining', icon: <Pickaxe size={18} />, m: 'mining' as ModuleKey },
-    { to: '/payments', label: 'Payments', icon: <HandCoins size={18} />, m: 'payments' as ModuleKey },
+    { to: '/', label: 'Home', icon: <LayoutDashboard size={20} />, m: 'dashboard' as ModuleKey },
+    { to: '/expenses', label: 'Expense', icon: <Wallet size={20} />, m: 'expenses' as ModuleKey },
+    { to: '/mining', label: 'Mining', icon: <Pickaxe size={20} />, m: 'mining' as ModuleKey },
+    { to: '/payments', label: 'Payments', icon: <HandCoins size={20} />, m: 'payments' as ModuleKey },
   ]
   return (
     <div className="flex h-full">
-      <aside className={cx('hidden w-[228px] shrink-0 flex-col lg:flex no-print', side)}>{brand}{links}{signOut}</aside>
+      <aside className={cx('hidden w-[248px] shrink-0 flex-col lg:flex no-print', side)}>{brand}{links}{signOut}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden no-print">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
