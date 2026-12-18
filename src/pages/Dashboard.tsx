@@ -88,6 +88,8 @@ export default function Dashboard() {
     { label: 'Cash Balance', v: cash, icon: <Banknote size={20} {...F} />, c: 'bg-emerald-100 text-emerald-600 ring-1 ring-emerald-200', go: '/accounting' },
     { label: 'Bank Balance', v: bank, icon: <Landmark size={20} {...F} />, c: 'bg-sky-100 text-sky-600 ring-1 ring-sky-200', go: '/accounting' },
   ]
+  const finMax = Math.max(1, ...fin.map(f => Math.abs(f.v)))
+  const FBAR = ['bg-blue-600', 'bg-amber-400', 'bg-red-500', 'bg-violet-500', 'bg-emerald-500', 'bg-sky-500']
 
   const mUnits = d.manufacturing_units.filter(u => pg.unitIds.includes(u.id) && u.active !== false && u.type === 'manufacturing')
   const unitCard = (u: typeof mUnits[number], i: number) => {
@@ -165,7 +167,7 @@ export default function Dashboard() {
     <div className="flex min-h-full flex-col gap-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {kpis.map(c => (
-          <button key={c.k} onClick={() => nav(c.go)} className={cx('rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2 text-left shadow-[0_2px_8px_rgba(15,31,71,.06)] transition hover:-translate-y-px hover:shadow-md', c.bg)}>
+          <button key={c.k} onClick={() => nav(c.go)} className={cx('rounded-2xl border border-slate-200/80 bg-white px-3.5 py-1.5 text-left shadow-[0_2px_8px_rgba(15,31,71,.06)] transition hover:-translate-y-px hover:shadow-md', c.bg)}>
             <div className="flex items-center gap-3"><span className={cx('shrink-0', c.ic)}>{c.icon}</span><div className="min-w-0"><p className="truncate text-xl font-extrabold leading-tight text-slate-900">{c.fmt(c.now)}</p><p className={cx('whitespace-nowrap text-[11.5px] font-medium leading-tight', c.lb)}>{c.label}</p></div></div>
             <div className="mt-1 flex items-end justify-between"><span className={cx('flex items-center gap-0.5 text-sm font-bold', c.pct === null ? 'text-slate-400' : c.pct >= 0 ? 'text-emerald-600' : 'text-red-600')}>{c.pct === null ? '—' : <>{c.pct >= 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}{Math.abs(Math.round(c.pct))}%</>}</span><Spark data={c.series} color={c.sp} /></div>
           </button>
@@ -175,13 +177,21 @@ export default function Dashboard() {
 
       <div className="grid gap-3 xl:grid-cols-[40fr_60fr]">
         <Section icon={<ChartNoAxesColumn size={16} strokeWidth={3} />} title="Financial Overview" tone="blue" action={<button onClick={() => nav('/accounting')} className="whitespace-nowrap text-[13px] font-bold text-blue-600 hover:text-blue-800">View Details →</button>}>
-          <div className="grid flex-1 grid-cols-1 content-center gap-2 p-2.5 min-[420px]:grid-cols-2">
-            {fin.map(f => (
-              <button key={f.label} onClick={() => nav(f.go)} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-1.5 text-left transition hover:border-blue-200 hover:bg-white hover:shadow-sm">
-                <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', f.c)}>{f.icon}</span>
-                <span className="min-w-0"><span className="block truncate text-[12px] font-medium leading-tight text-slate-500">{f.label}</span><b className="block whitespace-nowrap text-[17px] font-extrabold leading-tight text-slate-900">{lakh(f.v)}</b></span>
-              </button>
-            ))}
+          <div className="grid flex-1 grid-cols-1 content-center gap-1.5 p-2 min-[420px]:grid-cols-2">
+            {fin.map((f, n) => {
+              const pct = Math.max(4, Math.round((Math.abs(f.v) / finMax) * 100))
+              const tag = n < 4 ? (pct >= 66 ? ['High', 'text-red-600'] : pct >= 25 ? ['Normal', 'text-emerald-600'] : ['Low', 'text-emerald-600']) : null
+              return (
+                <button key={f.label} onClick={() => nav(f.go)} className="rounded-xl border border-slate-100 bg-slate-50/60 flex flex-col justify-center px-3 pb-1.5 pt-1 text-left transition hover:border-blue-200 hover:bg-white hover:shadow-sm">
+                  <span className="flex items-center gap-3">
+                    <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', f.c)}>{f.icon}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-[12px] font-medium leading-tight text-slate-500">{f.label}</span>
+                      <span className="flex items-baseline justify-between gap-2"><b className="whitespace-nowrap text-[16px] font-extrabold leading-tight text-slate-900">{lakh(f.v)}</b>{tag && <span className={cx('text-[12px] font-bold', tag[1])}>{tag[0]}</span>}</span></span>
+                  </span>
+                  {tag && <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-200"><span className={cx('block h-full rounded-full', FBAR[n])} style={{ width: `${pct}%` }} /></span>}
+                </button>
+              )
+            })}
           </div>
         </Section>
         <Section icon={<Building2 size={15} />} title="Manufacturing Units Summary" tone="indigo" >
@@ -207,7 +217,7 @@ export default function Dashboard() {
         <Section icon={<Zap size={15} />} title="Quick Actions" tone="sky" >
           <div className="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {quick.filter(([, , , , m]) => pg.can(m, 'add') || m === 'payments' && pg.can('payments')).map(([label, ic, to, grad]) => (
-              <button key={label} onClick={() => (to === 'expense' ? setExOpen(true) : nav(to))} className={cx('flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2 py-2 text-[13px] font-bold transition hover:-translate-y-0.5 hover:shadow-md active:scale-95', QC[grad])}>{ic}{label}</button>
+              <button key={label} onClick={() => (to === 'expense' ? setExOpen(true) : nav(to))} className={cx('flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[13px] font-bold transition hover:-translate-y-0.5 hover:shadow-md active:scale-95', QC[grad])}>{ic}{label}</button>
             ))}
           </div>
         </Section>
