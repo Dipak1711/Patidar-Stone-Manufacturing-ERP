@@ -178,7 +178,7 @@ export default function Layout() {
         <header className="relative z-20 flex h-14 items-center gap-3 px-3 sm:px-4">
           <button className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50" onClick={() => setOpen(true)} aria-label="Menu"><Menu size={22} /></button>
           <div className="relative min-w-0">
-            <h2 className="truncate text-base font-bold leading-tight text-slate-800 sm:text-lg">Welcome Back, {user?.name?.split(' ')[0]}!</h2>
+            <h2 className="truncate text-base font-bold leading-tight text-slate-800 sm:text-lg"><span className="sm:hidden">Hi, {user?.name?.split(' ')[0]}</span><span className="hidden sm:inline">Welcome Back, {user?.name?.split(' ')[0]}!</span></h2>
             <p className="hidden text-xs leading-tight text-slate-500 sm:block">Here's your complete business overview</p>
           </div>
           <div className="relative ml-auto flex items-center gap-2 sm:gap-3">

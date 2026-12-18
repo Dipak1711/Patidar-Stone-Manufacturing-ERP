@@ -59,11 +59,11 @@ export function PageHeader({ title, actions }: { title: string; subtitle?: strin
   return (
     <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3 pt-1.5 no-print">
       <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 ring-1 ring-blue-100 [&>svg]:h-6 [&>svg]:w-6">{icon ?? <ClipboardIcon />}</span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         {GROUP_LABEL[key] && <p className="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[.22em] text-slate-500"><span className="h-[3px] w-9 rounded-full bg-blue-500" />{GROUP_LABEL[key]}</p>}
-        <h1 className="truncate text-2xl font-bold leading-tight tracking-tight text-slate-800">{title}</h1>
+        <h1 className="text-xl font-bold leading-tight tracking-tight text-slate-800 sm:truncate sm:text-2xl">{title}</h1>
       </div>
-      <div className="flex flex-wrap gap-2">{actions}</div>
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">{actions}</div>
     </div>
   )
 }
@@ -100,9 +100,9 @@ export function StatCard({ label, value, sub, icon, tone = 'amber', onClick }: {
   return (
     <div onClick={onClick} className={cx('flex flex-col justify-between rounded-2xl border bg-gradient-to-br px-4 py-3 shadow-[0_4px_14px_rgba(15,31,71,.06)]', t.card, onClick && 'cursor-pointer transition hover:-translate-y-px hover:shadow-md')}>
       <div className="flex items-center gap-3">
-        {icon && <div className={cx('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-white/80 shadow-sm backdrop-blur', t.chip)}>{icon}</div>}
+        {icon && <div className={cx('hidden h-11 w-11 shrink-0 sm:flex items-center justify-center rounded-xl border bg-white/80 shadow-sm backdrop-blur', t.chip)}>{icon}</div>}
         <div className="min-w-0">
-          <p className="truncate text-[22px] font-semibold leading-tight text-slate-800">{typeof value === 'string' ? overview(value) : value}</p>
+          <p className="truncate text-xl font-semibold leading-tight text-slate-800 sm:text-[22px]">{typeof value === 'string' ? overview(value) : value}</p>
           <p className="text-[13px] font-medium leading-tight text-slate-500">{label}</p>
         </div>
       </div>

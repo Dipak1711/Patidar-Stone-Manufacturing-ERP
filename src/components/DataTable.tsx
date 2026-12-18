@@ -113,7 +113,34 @@ export function DataTable<T>(p: Props<T>) {
       {filtered.length === 0 ? (
         <EmptyState title={q ? 'No matching records' : p.empty?.title || 'No records yet'} hint={q ? 'Try a different search word.' : p.empty?.hint} action={q ? undefined : p.empty?.action} />
       ) : (
-        <div className="scroll-thin overflow-x-auto">
+        <>
+        {(
+          <div className="divide-y divide-slate-100 sm:hidden print:hidden">
+            {view.map(r => {
+              const [head, ...rest] = p.cols
+              const actions = (
+                <div className="flex shrink-0 items-center gap-1.5" onClick={e => e.stopPropagation()}>
+                  {p.extraActions?.(r)}
+                  {p.onEdit && <button onClick={() => p.onEdit!(r)} className="rounded-lg bg-blue-50 p-2 text-blue-600 ring-1 ring-blue-100" title="Edit"><Pencil size={16} /></button>}
+                  {p.onDelete && <button onClick={() => p.onDelete!(r)} className="rounded-lg bg-rose-50 p-2 text-rose-600 ring-1 ring-rose-100" title="Delete"><Trash2 size={16} /></button>}
+                </div>)
+              return (
+                <div key={p.rowKey(r)} onClick={() => p.onRowClick?.(r)} className={cx('space-y-2.5 px-4 py-3.5', p.onRowClick && 'active:bg-blue-50')}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 text-[15px] font-bold text-slate-900">{head.render ? head.render(r) : String(val(head, r))}</div>
+                    {hasActions && actions}
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+                    {rest.filter(c => !c.hideMobile && String(val(c, r)).trim() !== '' && String(val(c, r)) !== '—').map(c => (
+                      <div key={c.key} className="min-w-0">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{c.label}</dt>
+                        <dd className="break-words text-[13.5px] font-medium text-slate-800">{c.render ? c.render(r) : String(val(c, r))}</dd>
+                      </div>))}
+                  </dl>
+                </div>)
+            })}
+          </div>)}
+        <div className={'scroll-thin hidden overflow-x-auto sm:block print:block'}>
           <table className="w-full min-w-[640px] text-left">
             <thead className="border-b border-slate-200 bg-gradient-to-r from-slate-100 to-slate-50">
               <tr>
@@ -147,6 +174,7 @@ export function DataTable<T>(p: Props<T>) {
             {p.footer}
           </table>
         </div>
+        </>
       )}
       {filtered.length > 10 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 text-sm text-slate-500 no-print">

@@ -101,7 +101,6 @@ export default function Sales() {
   return (
     <>
       <PageHeader title="Sales & Customers" subtitle="Create bills, print them, and track what each customer owes." actions={pg.canAdd && <>
-        <Button size="lg" variant="secondary" onClick={() => openNew(true)}><Plus size={18} />Quick Bill (No. + Amount)</Button>
         <Button size="lg" onClick={() => openNew(false)}><Plus size={18} />Create Sales Bill</Button></>} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Today's Sales" value={money(todaySales)} icon={<IndianRupee size={20} />} />

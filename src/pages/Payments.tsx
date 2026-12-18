@@ -51,9 +51,9 @@ export default function Payments() {
                 const late = invoices.filter(i => i.overdueDays > 0)
                 return (
                   <div key={party.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <div className="min-w-0 flex-1"><p className="font-semibold">{party.name}</p><p className="text-xs text-stone-500">{invoices.length} bill(s){late.length > 0 && <span className="font-semibold text-red-600"> · {late.length} overdue (up to {Math.max(...late.map(l => l.overdueDays))} days)</span>}</p></div>
+                    <div className="min-w-0 basis-full sm:flex-1 sm:basis-0"><p className="font-semibold">{party.name}</p><p className="text-xs text-stone-500">{invoices.length} bill(s){late.length > 0 && <span className="font-semibold text-red-600"> · {late.length} overdue (up to {Math.max(...late.map(l => l.overdueDays))} days)</span>}</p></div>
                     <b className="text-red-600">{money(balance)}</b>
-                    <div className="flex gap-1.5">
+                    <div className="ml-auto flex gap-1.5">
                       {party.phone && <a href={`tel:${party.phone}`} className="rounded-lg border border-stone-300 p-2 text-stone-600 hover:bg-stone-50" title="Call"><Phone size={16} /></a>}
                       <Button size="sm" variant="success" disabled={!party.phone} onClick={() => sendReminder('whatsapp', { phone: party.phone, text: paymentReminderText(company, party.name, money(balance), invoices.map(i => i.invoiceNo)) })}><MessageCircle size={14} />Remind</Button>
                       {pg.canAdd && <Button size="sm" onClick={() => setPay({ direction: 'in', partyType: 'customer', partyId: party.id, unitId: party.unitId || pg.defaultUnit, pending: balance, refLabel: 'Customer balance' })}>Receive</Button>}
@@ -68,7 +68,7 @@ export default function Payments() {
             <div className="divide-y divide-stone-100">
               {dueSoonSuppliers.map(b => (
                 <div key={b.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1"><p className="font-semibold">{b.party}</p><p className="text-xs text-stone-500">Bill {b.invoiceNo} · {pendingBadge(b.dueDate)}</p></div>
+                  <div className="min-w-0 basis-full sm:flex-1 sm:basis-0"><p className="font-semibold">{b.party}</p><p className="text-xs text-stone-500">Bill {b.invoiceNo} · {pendingBadge(b.dueDate)}</p></div>
                   <b>{money(b.pending)}</b>
                   {pg.canAdd && <Button size="sm" variant="success" onClick={() => setPay({ direction: 'out', partyType: 'supplier', partyId: b.partyId, unitId: b.unitId, refType: 'purchase', refId: b.id, pending: b.pending, refLabel: `Bill ${b.invoiceNo}` })}>Pay</Button>}
                 </div>))}
