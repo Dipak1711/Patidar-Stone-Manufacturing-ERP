@@ -24,7 +24,7 @@ const TONES: Record<string, [string, string]> = ({
 function Section({ icon, title, action, children, className, tone = 'blue' }: { icon: ReactNode; title: string; action?: ReactNode; children: ReactNode; className?: string; tone?: string }) {
   return (
     <div className={cx('flex flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-[0_4px_14px_rgba(15,31,71,.10)]', className)}>
-      <div className={cx('flex items-center justify-between px-3.5 py-1 text-slate-800', (TONES[tone] ?? TONES.blue)[0])}><h3 className="flex items-center gap-2.5 whitespace-nowrap text-sm font-bold"><span className={cx('flex h-6 w-6 items-center justify-center rounded-lg', (TONES[tone] ?? TONES.blue)[1])}>{icon}</span>{title}</h3>{action}</div>
+      <div className={cx('flex items-center justify-between px-4 py-1 text-slate-800', (TONES[tone] ?? TONES.blue)[0])}><h3 className="flex items-center gap-2.5 whitespace-nowrap text-sm font-bold"><span className={cx('flex h-6 w-6 items-center justify-center rounded-lg', (TONES[tone] ?? TONES.blue)[1])}>{icon}</span>{title}</h3>{action}</div>
       {children}
     </div>
   )
@@ -81,12 +81,12 @@ export default function Dashboard() {
   const cash = book(d, 'cash', sc).closing, bank = book(d, 'bank', sc).closing
   const F = { strokeWidth: 1.8 }
   const fin = [
-    { label: 'Customer Receivables', v: recv, icon: <Users size={24} {...F} />, c: 'bg-blue-100 text-blue-600 ring-1 ring-blue-200', go: '/payments' },
-    { label: 'Supplier Payables', v: sup, icon: <Handshake size={24} {...F} />, c: 'bg-rose-100 text-rose-600 ring-1 ring-rose-200', go: '/payments' },
-    { label: 'Contractor Pending', v: con, icon: <HardHat size={24} {...F} />, c: 'bg-amber-100 text-amber-600 ring-1 ring-amber-200', go: '/payments' },
-    { label: 'Staff Salary Pending', v: sum(stf, x => x.balance), icon: <Users size={24} {...F} />, c: 'bg-violet-100 text-violet-600 ring-1 ring-violet-200', go: '/staff' },
-    { label: 'Cash Balance', v: cash, icon: <Banknote size={24} {...F} />, c: 'bg-emerald-100 text-emerald-600 ring-1 ring-emerald-200', go: '/accounting' },
-    { label: 'Bank Balance', v: bank, icon: <Landmark size={24} {...F} />, c: 'bg-sky-100 text-sky-600 ring-1 ring-sky-200', go: '/accounting' },
+    { label: 'Customer Receivables', v: recv, icon: <Users size={20} {...F} />, c: 'bg-blue-100 text-blue-600 ring-1 ring-blue-200', go: '/payments' },
+    { label: 'Supplier Payables', v: sup, icon: <Handshake size={20} {...F} />, c: 'bg-rose-100 text-rose-600 ring-1 ring-rose-200', go: '/payments' },
+    { label: 'Contractor Pending', v: con, icon: <HardHat size={20} {...F} />, c: 'bg-amber-100 text-amber-600 ring-1 ring-amber-200', go: '/payments' },
+    { label: 'Staff Salary Pending', v: sum(stf, x => x.balance), icon: <Users size={20} {...F} />, c: 'bg-violet-100 text-violet-600 ring-1 ring-violet-200', go: '/staff' },
+    { label: 'Cash Balance', v: cash, icon: <Banknote size={20} {...F} />, c: 'bg-emerald-100 text-emerald-600 ring-1 ring-emerald-200', go: '/accounting' },
+    { label: 'Bank Balance', v: bank, icon: <Landmark size={20} {...F} />, c: 'bg-sky-100 text-sky-600 ring-1 ring-sky-200', go: '/accounting' },
   ]
 
   const mUnits = d.manufacturing_units.filter(u => pg.unitIds.includes(u.id) && u.active !== false && u.type === 'manufacturing')
@@ -102,12 +102,12 @@ export default function Dashboard() {
       ['Trips', String(sum(d.transport_entries.filter(f), x => x.trips)), <Truck size={15} className="text-sky-600" />],
     ]
     return (
-      <div key={u.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div key={u.id} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className={cx('flex items-center justify-between px-3 py-1.5 text-sm font-bold text-white', i % 2 === 0 ? 'bg-gradient-to-r from-blue-700 to-blue-500' : 'bg-gradient-to-r from-teal-700 to-emerald-500')}>
           <span className="truncate">{u.name} – {u.address.split(',')[0]}</span><span className="rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs">Active</span></div>
-        <div className="flex gap-2.5 p-2.5">
+        <div className="flex flex-1 gap-3 p-3">
           <img src={`${import.meta.env.BASE_URL}img/unit${i % 2 === 0 ? 1 : 2}.jpg`} alt="" className="hidden w-24 shrink-0 self-stretch rounded-lg object-cover sm:block" />
-          <div className="flex-1 space-y-0.5 text-[13px]">{rows.map(([l, v, ic]) => <div key={l} className="flex items-center gap-2"><span className="w-4">{ic}</span><span className="flex-1 text-slate-600">{l}</span><b className="whitespace-nowrap">{v}</b></div>)}</div>
+          <div className="flex flex-1 flex-col justify-between py-0.5 text-[13px]">{rows.map(([l, v, ic]) => <div key={l} className="flex items-center gap-2"><span className="w-4">{ic}</span><span className="flex-1 text-slate-600">{l}</span><b className="whitespace-nowrap">{v}</b></div>)}</div>
         </div>
       </div>
     )
@@ -162,10 +162,10 @@ export default function Dashboard() {
   ]
 
   return (
-    <div className="flex min-h-full flex-col gap-2.5">
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
+    <div className="flex min-h-full flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {kpis.map(c => (
-          <button key={c.k} onClick={() => nav(c.go)} className={cx('rounded-2xl border border-slate-200/80 bg-white px-3 py-1.5 text-left shadow-[0_2px_8px_rgba(15,31,71,.06)] transition hover:-translate-y-px hover:shadow-md', c.bg)}>
+          <button key={c.k} onClick={() => nav(c.go)} className={cx('rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2 text-left shadow-[0_2px_8px_rgba(15,31,71,.06)] transition hover:-translate-y-px hover:shadow-md', c.bg)}>
             <div className="flex items-center gap-3"><span className={cx('shrink-0', c.ic)}>{c.icon}</span><div className="min-w-0"><p className="truncate text-xl font-extrabold leading-tight text-slate-900">{c.fmt(c.now)}</p><p className={cx('whitespace-nowrap text-[11.5px] font-medium leading-tight', c.lb)}>{c.label}</p></div></div>
             <div className="mt-1 flex items-end justify-between"><span className={cx('flex items-center gap-0.5 text-sm font-bold', c.pct === null ? 'text-slate-400' : c.pct >= 0 ? 'text-emerald-600' : 'text-red-600')}>{c.pct === null ? '—' : <>{c.pct >= 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}{Math.abs(Math.round(c.pct))}%</>}</span><Spark data={c.series} color={c.sp} /></div>
           </button>
@@ -173,26 +173,23 @@ export default function Dashboard() {
       </div>
 
 
-      <div className="grid gap-2.5 xl:grid-cols-[42fr_58fr]">
+      <div className="grid gap-3 xl:grid-cols-[40fr_60fr]">
         <Section icon={<ChartNoAxesColumn size={16} strokeWidth={3} />} title="Financial Overview" tone="blue" action={<button onClick={() => nav('/accounting')} className="whitespace-nowrap text-[13px] font-bold text-blue-600 hover:text-blue-800">View Details →</button>}>
-          <div className="grid flex-1 grid-cols-3 content-center px-1 py-1 sm:grid-cols-6">
-            {fin.map((f, n) => (
-              <button key={f.label} onClick={() => nav(f.go)} className="relative flex flex-col items-center gap-1.5 px-1 pb-2 pt-1 text-center transition hover:bg-slate-50/70">
-                {n < fin.length - 1 && <span className="absolute right-0 top-3 hidden h-[78%] w-px bg-slate-200 sm:block" />}
-                <span className={cx('flex h-10 w-10 items-center justify-center rounded-full', f.c)}>{f.icon}</span>
-                <b className="whitespace-nowrap text-[15px] font-extrabold text-slate-900">{lakh(f.v).replace('₹', '₹ ')}</b>
-                <span className="min-h-8 text-[11.5px] font-medium leading-tight text-slate-700">{f.label}</span>
-                <span className="absolute inset-x-2 bottom-0 h-px rounded-full shadow-[0_2px_5px_rgba(15,31,71,.18)]" />
+          <div className="grid flex-1 grid-cols-1 content-center gap-2 p-2.5 min-[420px]:grid-cols-2">
+            {fin.map(f => (
+              <button key={f.label} onClick={() => nav(f.go)} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-1.5 text-left transition hover:border-blue-200 hover:bg-white hover:shadow-sm">
+                <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', f.c)}>{f.icon}</span>
+                <span className="min-w-0"><span className="block truncate text-[12px] font-medium leading-tight text-slate-500">{f.label}</span><b className="block whitespace-nowrap text-[17px] font-extrabold leading-tight text-slate-900">{lakh(f.v)}</b></span>
               </button>
             ))}
           </div>
         </Section>
         <Section icon={<Building2 size={15} />} title="Manufacturing Units Summary" tone="indigo" >
-          <div className="grid gap-2.5 p-2.5 md:grid-cols-2">{mUnits.map(unitCard)}</div>
+          <div className="grid flex-1 gap-3 p-2.5 md:grid-cols-2">{mUnits.map(unitCard)}</div>
         </Section>
       </div>
 
-      <div className="grid flex-1 gap-2.5 xl:grid-cols-[38fr_29fr_33fr]">
+      <div className="grid flex-1 gap-3 xl:grid-cols-[38fr_29fr_33fr]">
         <Section icon={<BarChart3 size={15} />} title="Production Trend" tone="green" action={<div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-bold">{[3, 6, 12].map(m => <button key={m} onClick={() => setMonths(m)} className={cx('rounded-md px-2.5 py-1', months === m ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')}>{m === 12 ? '1Y' : `${m}M`}</button>)}</div>}>
           <div className="min-h-32 flex-1 p-1"><ResponsiveContainer width="100%" height="100%"><BarChart data={trend} margin={{ left: 0, right: 8 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="m" tick={{ fontSize: 12 }} /><YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(v))} width={40} axisLine={false} tickLine={false} /><Tooltip /><Legend /><Bar dataKey="Mining" fill="#2563eb" radius={[4, 4, 0, 0]} /><Bar dataKey="Production" fill="#f59e0b" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
         </Section>
@@ -206,7 +203,7 @@ export default function Dashboard() {
         </Section>
       </div>
 
-      <div className="grid gap-2.5 xl:grid-cols-[75fr_25fr]">
+      <div className="grid gap-3 xl:grid-cols-[75fr_25fr]">
         <Section icon={<Zap size={15} />} title="Quick Actions" tone="sky" >
           <div className="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {quick.filter(([, , , , m]) => pg.can(m, 'add') || m === 'payments' && pg.can('payments')).map(([label, ic, to, grad]) => (
@@ -214,10 +211,11 @@ export default function Dashboard() {
             ))}
           </div>
         </Section>
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-500 p-3 text-white shadow-lg">
-          <div className="relative flex items-center gap-4"><LineChart size={44} className="shrink-0 text-white" />
-            <div><p className="text-base font-extrabold">{pNow >= 0 ? 'Business is on track!' : 'Costs are higher than income'}</p><p className="text-sm text-blue-100">Total Profit (This Month)</p>
-              <p className={cx('text-xl font-extrabold', pNow >= 0 ? 'text-emerald-300' : 'text-red-300')}>{lakh(pNow)} {pPct !== null && <span className="text-base">{pPct >= 0 ? '↑' : '↓'} {Math.abs(Math.round(pPct))}%</span>}</p></div></div>
+        <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-500 px-4 py-2.5 text-white shadow-lg">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15"><LineChart size={24} /></span>
+          <div className="min-w-0"><p className="truncate text-[13px] font-bold text-blue-100">{pNow >= 0 ? 'Business is on track!' : 'Costs are higher than income'}</p>
+            <p className={cx('text-xl font-extrabold leading-tight', pNow >= 0 ? 'text-emerald-300' : 'text-red-300')}>{lakh(pNow)} {pPct !== null && <span className="text-sm">{pPct >= 0 ? '↑' : '↓'} {Math.abs(Math.round(pPct))}%</span>}</p>
+            <p className="text-[11px] text-blue-100">Total Profit (This Month)</p></div>
         </div>
       </div>
       <ExpenseFormModal pg={pg} open={exOpen} onClose={() => setExOpen(false)} />
