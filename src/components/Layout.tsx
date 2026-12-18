@@ -174,13 +174,12 @@ export default function Layout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="relative shrink-0 bg-[#f1f6fd] no-print">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden"><div className="absolute right-0 top-0 hidden h-[138px] w-full bg-cover bg-center sm:block" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}img/hero-bg.jpg)`, maskImage: 'linear-gradient(90deg,transparent 18%,black 52%)', WebkitMaskImage: 'linear-gradient(90deg,transparent 18%,black 52%)' }} /></div>
-        <header className="relative z-20 flex h-[60px] items-center gap-3 px-3 sm:px-4">
-          <button className="relative rounded-xl bg-white p-2.5 shadow-sm hover:bg-slate-50" onClick={() => setOpen(true)} aria-label="Menu"><Menu size={22} /></button>
+        <div className="relative z-20 shrink-0 border-b border-slate-200 bg-white shadow-[0_1px_6px_rgba(15,31,71,.05)] no-print">
+        <header className="relative z-20 flex h-14 items-center gap-3 px-3 sm:px-4">
+          <button className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50" onClick={() => setOpen(true)} aria-label="Menu"><Menu size={22} /></button>
           <div className="relative min-w-0">
-            <h2 className="truncate text-lg font-extrabold text-[#0b2a5b] sm:text-xl">Welcome Back, {user?.name?.split(' ')[0]}!</h2>
-            <p className="hidden text-xs text-slate-600 sm:block">Here's your complete business overview</p>
+            <h2 className="truncate text-base font-bold leading-tight text-slate-800 sm:text-lg">Welcome Back, {user?.name?.split(' ')[0]}!</h2>
+            <p className="hidden text-xs leading-tight text-slate-500 sm:block">Here's your complete business overview</p>
           </div>
           <div className="relative ml-auto flex items-center gap-2 sm:gap-3">
             {loc.pathname === '/' && (
@@ -189,6 +188,13 @@ export default function Layout() {
                   <option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">This Week</option><option value="month">This Month</option><option value="year">This Year</option><option value="all">All Time</option>
                 </select></label>
             )}
+            <div className="hidden items-center gap-2 lg:flex">
+              {myUnits.filter(u => u.type === 'manufacturing' && u.active !== false).map((u, i) => { const on = effective === u.id; return (
+                <button key={u.id} onClick={() => setScope(on ? 'all' : u.id)} aria-pressed={on} title={on ? 'Showing this unit · click to show all' : `Show ${u.name} only`}
+                  className={cx('flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[13px] font-bold transition', on ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')}>
+                  <span className={cx('flex h-6 w-6 items-center justify-center rounded-full text-white', i % 2 === 0 ? 'bg-blue-600' : 'bg-emerald-600')}><Building2 size={13} /></span>{u.name}
+                </button>) })}
+            </div>
             <select value={effective} onChange={e => setScope(e.target.value)} className="max-w-[34vw] w-[112px] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[13px] font-semibold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-200 sm:max-w-none">
               {myUnits.length > 1 && <option value="all">All Units</option>}
               {myUnits.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -205,18 +211,6 @@ export default function Layout() {
             </div>
           </div>
         </header>
-        {(
-          <div className="relative z-10 mx-3 mt-3 flex min-h-[64px] flex-wrap items-center gap-4 overflow-hidden rounded-2xl px-4 py-1.5 text-white shadow-[0_4px_14px_rgba(15,31,71,.18)] sm:mx-4 sm:px-5" style={{ background: 'linear-gradient(90deg,#0b2a5b 0%,#0b2a5b 30%,rgba(11,42,91,.6) 42%,rgba(11,42,91,.12) 62%,rgba(11,42,91,.18) 100%)' }}>
-            <TrendingUp size={34} className="shrink-0" />
-            <div className="min-w-0 flex-1"><h1 className="text-lg font-extrabold sm:text-xl">Stone Crusher & Aggregate Manufacturing</h1><p className="text-sm text-blue-100">Grow Stronger&nbsp; • &nbsp;Track Better&nbsp; • &nbsp;Manage Smarter</p></div>
-            <div className="flex flex-wrap gap-2 pr-1">
-              {myUnits.filter(u => u.type === 'manufacturing' && u.active !== false).map((u, i) => { const on = effective === u.id; return (
-                <button key={u.id} onClick={() => setScope(on ? 'all' : u.id)} aria-pressed={on} className={cx('group flex items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 text-left shadow-lg ring-1 transition hover:-translate-y-0.5', on ? 'bg-white text-slate-900 ring-white' : 'bg-white/90 text-slate-800 ring-white/60 backdrop-blur hover:bg-white')}>
-                  <span className={cx('flex h-9 w-9 items-center justify-center rounded-full text-white shadow-md', i % 2 === 0 ? 'bg-gradient-to-br from-blue-500 to-blue-700' : 'bg-gradient-to-br from-emerald-500 to-teal-600')}><Building2 size={18} /></span>
-                  <span><span className="flex items-center gap-1.5 text-[14px] font-extrabold leading-tight">{u.name}<span className={cx('h-2 w-2 rounded-full', on ? 'bg-blue-500 ring-2 ring-blue-200' : 'bg-emerald-500')} /></span><span className="block text-[11px] font-medium leading-tight text-slate-500">{on ? 'Selected · tap to clear' : u.address.split(',')[0]}</span></span></button>) })}
-            </div>
-          </div>
-        )}
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col"><main className="scroll-thin flex-1 overflow-y-auto p-3 pb-24 sm:p-4 sm:pt-2.5 lg:pb-3"><RangeSlotCtx.Provider value={{ slot: rangeSlot, setSlot: setRangeSlot }}><Outlet context={{ range }} /></RangeSlotCtx.Provider></main><div id="form-root" /></div>
         <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white lg:hidden no-print">
