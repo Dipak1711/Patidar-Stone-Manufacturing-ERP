@@ -97,8 +97,8 @@ export default function Layout() {
   }, [d, scopeFn])
 
   const groupOf = (path: string) => GROUPS.find(g => g.items.some(it => it.to !== '/' && path.startsWith(it.to)))?.key ?? ''
-  const [openGroup, setOpenGroup] = useState(groupOf(loc.pathname))
-  useEffect(() => { const g = groupOf(loc.pathname); if (g) setOpenGroup(g) }, [loc.pathname])
+  const [openGroups, setOpenGroups] = useState<string[]>(() => [groupOf(loc.pathname)].filter(Boolean))
+  useEffect(() => { const g = groupOf(loc.pathname); if (g) setOpenGroups(o => (o.includes(g) ? o : [...o, g])) }, [loc.pathname])
   const links = (
     <nav className="flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden px-3 py-1 scroll-thin">
       {can('dashboard') && (
@@ -110,10 +110,10 @@ export default function Layout() {
         const items = g.items.filter(it => can(it.m))
         if (!items.length) return null
         const current = groupOf(loc.pathname) === g.key
-        const expanded = openGroup === g.key
+        const expanded = openGroups.includes(g.key)
         return (
           <div key={g.key}>
-            <button onClick={() => setOpenGroup(expanded ? '' : g.key)} aria-expanded={expanded}
+            <button onClick={() => setOpenGroups(o => (expanded ? o.filter(x => x !== g.key) : [...o, g.key]))} aria-expanded={expanded}
               className={cx('flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition', current ? 'bg-blue-50/70' : 'hover:bg-slate-100')}>
               <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border', current ? 'border-blue-200 bg-blue-50 text-blue-600' : 'border-slate-200 bg-slate-50 text-slate-600')}>{g.icon}</span>
               <span className="min-w-0 flex-1 whitespace-nowrap text-[14px] font-bold text-slate-900">{g.label}</span>
