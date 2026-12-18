@@ -165,7 +165,7 @@ function Control({ f, value, onChange, values }: { f: FieldDef; value: any; onCh
   switch (f.type) {
     case 'select':
       return <SearchSelect value={value ?? ''} onChange={onChange} options={opts} placeholder={f.placeholder} disabled={!!ro} />
-    case 'textarea': return <textarea className="inp" rows={2} value={value ?? ''} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} readOnly={!!ro} />
+    case 'textarea': return <textarea className="inp resize-none" rows={1} value={value ?? ''} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} readOnly={!!ro} />
     case 'file': return <FileField value={value} onChange={onChange} />
     case 'date': return <input type="date" className="inp" value={value ?? ''} onChange={e => onChange(e.target.value)} readOnly={!!ro} />
     case 'month': return <input type="month" className="inp" value={value ?? ''} onChange={e => onChange(e.target.value)} />
@@ -210,7 +210,7 @@ function PlusButton({ f, values, onAdded }: { f: FieldDef; values: any; onAdded:
   return (
     <>
       <button type="button" onClick={start} title={title} aria-label={title}
-        className="flex w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/30 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100"><Plus size={20} /></button>
+        className="flex w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-blue-600 shadow-sm transition hover:border-blue-400 hover:bg-blue-50 focus:outline-none focus:ring-4 focus:ring-blue-100"><Plus size={20} /></button>
       {open && createPortal(
         <Modal open onClose={() => setOpen(false)} title={qa ? qa.title : `Add ${f.label.replace(/\s*\(.*\)\s*$/, '')}`}
           footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={save}><Plus size={16} />Add</Button></>}>
@@ -256,23 +256,24 @@ function LinesField({ f, values, set }: { f: FieldDef; values: any; set: (name: 
     set(f.name, next)
   }
   return (
-    <div className="sm:col-span-2">
-      <label className="lbl">{f.label}</label>
-      <div className="space-y-2">
+    <div className="col-span-full rounded-xl border border-slate-200 bg-slate-50/50 p-3">
+      <div className="grid gap-y-2">
         {lines.map((l, i) => (
-          <div key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-stone-200 bg-stone-50 p-2.5 sm:grid-cols-12">
+          <div key={i} className="flex items-end gap-2">
             {f.lineFields!.map(lf => (
-              <div key={lf.name} className={lf.span === 2 ? 'col-span-2 sm:col-span-4' : lf.type === 'select' ? 'col-span-2 sm:col-span-4' : 'sm:col-span-2'}>
-                <label className="mb-0.5 block text-xs font-medium text-stone-500">{lf.label}</label>
+              <div key={lf.name} className={lf.type === 'select' || lf.span === 2 ? 'min-w-0 flex-1' : 'w-40 shrink-0'}>
+                {i === 0 && <label className="mb-0.5 block text-xs font-semibold text-slate-500">{lf.label}</label>}
                 <Control f={lf} value={l[lf.name]} onChange={v => upd(i, lf.name, v)} values={{ ...values, ...l }} />
               </div>
             ))}
-            <div className="col-span-2 flex items-end justify-end sm:col-span-1">
-              <button type="button" onClick={() => set(f.name, lines.filter((_, x) => x !== i))} className="rounded-lg p-2.5 text-red-500 hover:bg-red-50" aria-label="Remove line"><Trash2 size={18} /></button>
-            </div>
+            <button type="button" onClick={() => set(f.name, lines.filter((_, x) => x !== i))} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50" aria-label="Remove line"><Trash2 size={18} /></button>
+            {i === 0
+              ? <button type="button" onClick={() => set(f.name, [...lines, f.newLine ? f.newLine() : {}])} title={f.addLabel || 'Add line'} aria-label={f.addLabel || 'Add line'}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-blue-600 shadow-sm transition hover:border-blue-400 hover:bg-blue-50"><Plus size={20} /></button>
+              : <span className="w-10 shrink-0" />}
           </div>
         ))}
-        <Button variant="secondary" size="sm" onClick={() => set(f.name, [...lines, f.newLine ? f.newLine() : {}])}><Plus size={14} />{f.addLabel || 'Add line'}</Button>
+        {lines.length === 0 && <button type="button" onClick={() => set(f.name, [f.newLine ? f.newLine() : {}])} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-blue-600 shadow-sm hover:bg-blue-50" aria-label="Add line"><Plus size={20} /></button>}
       </div>
     </div>
   )

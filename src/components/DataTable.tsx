@@ -31,7 +31,7 @@ export function DataTable<T>(p: Props<T>) {
   useEffect(() => { const el = slotRef.current; if (!el) return; setSlot(el); return () => setSlot(cur => (cur === el ? null : cur)) }, [p.hideTools])  // eslint-disable-line
   const [page, setPage] = useState(0)
   const [sort, setSort] = useState(p.defaultSort || null)
-  const [size, setSize] = useState(p.pageSize || 15)
+  const [size, setSize] = useState(p.pageSize || 10)
   const val = (c: Col<T>, r: T): string | number => c.value ? c.value(r) : ((r as any)[c.key] ?? '')
   // automatic column filters: columns with a few repeating text values (Unit, Machine, Operator...) get a dropdown
   const [colFilter, setColFilter] = useState<Record<string, string>>({})

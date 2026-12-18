@@ -92,7 +92,7 @@ export default function Plant() {
           { name: 'info', label: '', type: 'info', info: v => <>Total finished output: <b className="text-lg">{tonsFmt(n(v.totalOutput))}</b>{n(v.rawTons) > 0 && <> · Yield {round2((n(v.totalOutput) / n(v.rawTons)) * 100)}%</>}</> },
           { name: 'date', label: 'Date', type: 'date', required: true }, { name: 'unitId', label: 'Unit', type: 'select', required: true, options: pg.unitOpts },
           { name: 'operatorId', label: 'Operator', type: 'select', quickAdd: qaEmployee(d, 'Plant'), options: v => d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name, sub: e.designation })) },
-          { name: 'remarks', label: 'Remarks (optional)' },
+          { name: 'remarks', label: 'Remarks (optional)', type: 'textarea' },
         ]}
         onSubmit={v => {
           const row = { ...v, outputs: v.outputs.filter((o: any) => o.productId && o.qty > 0), operatorId: v.operatorId || undefined }
