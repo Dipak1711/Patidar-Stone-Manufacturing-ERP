@@ -43,7 +43,7 @@ export function DataTable<T>(p: Props<T>) {
       if (c.align === 'right' || c.noExport || /unit/i.test(c.key + ' ' + c.label) || /date|remark|note|slip|no\.?$|amount|total|rate/i.test(c.key)) continue
       const set = new Set<string>()
       for (const r of p.rows) { const v = String(val(c, r)).trim(); if (v) set.add(v); if (set.size > 12) break }
-      if (set.size < 2 || set.size > 12) continue
+      if (set.size < 2 || set.size > 12 || set.size > p.rows.length / 2) continue   // only columns whose values repeat
       const opts = [...set]
       if (opts.some(v => v.length > 28 || /^[\d.,₹\-\s/]+$/.test(v))) continue
       out.push({ key: c.key, label: c.label, options: opts.sort((a, b) => a.localeCompare(b)) })
@@ -87,21 +87,21 @@ export function DataTable<T>(p: Props<T>) {
   return (
     <div className="space-y-3">
       {!p.hideTools && (
-        <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-[0_4px_14px_rgba(15,31,71,.06)] no-print">
-          <div className="relative min-w-[200px] flex-1 sm:max-w-sm">
+        <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-3 sm:flex sm:flex-wrap sm:items-center sm:px-4 shadow-[0_4px_14px_rgba(15,31,71,.06)] no-print">
+          <div className="relative col-span-2 min-w-[200px] sm:flex-1 sm:max-w-sm">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input className="inp !rounded-full !pl-9" placeholder={p.searchPlaceholder || 'Search...'} value={q} onChange={e => setQ(e.target.value)} />
           </div>
           {facets.map(f => (
             <select key={f.key} value={colFilter[f.key] || ''} onChange={e => setColFilter(c => ({ ...c, [f.key]: e.target.value }))} aria-label={f.label}
-              className={cx('min-h-10 cursor-pointer rounded-xl border bg-white px-3 py-2 text-sm font-semibold shadow-sm focus:outline-none focus:ring-4 focus:ring-blue-100', colFilter[f.key] ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:border-slate-300')}>
+              className={cx('min-h-10 w-full min-w-0 cursor-pointer rounded-xl border bg-white px-3 py-2 sm:w-auto text-sm font-semibold shadow-sm focus:outline-none focus:ring-4 focus:ring-blue-100', colFilter[f.key] ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:border-slate-300')}>
               <option value="">All {f.label.replace(/ \/.*$/, '')}</option>
               {f.options.map(o => <option key={o} value={o}>{o}</option>)}
             </select>))}
           {Object.values(colFilter).some(Boolean) && <button onClick={() => setColFilter({})} className="rounded-lg px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50">Clear</button>}
           {p.filters}
           <div ref={slotRef} className="contents" />
-          <div className="ml-auto flex items-center gap-3">
+          <div className="col-span-2 flex items-center justify-end gap-2 sm:ml-auto sm:gap-3">
             <span className="hidden text-sm text-slate-500 sm:block"><b className="text-slate-700">{filtered.length}</b> of {p.rows.length} {p.rows.length === 1 ? 'record' : 'records'}</span>
             {p.toolbar}
             <Button variant="secondary" size="sm" onClick={doCSV} title="Download for Excel" className="!border-emerald-200 !bg-emerald-50 !text-emerald-700 hover:!bg-emerald-100"><Download size={14} />Excel</Button>
@@ -119,17 +119,15 @@ export function DataTable<T>(p: Props<T>) {
           <div className="divide-y divide-slate-100 sm:hidden print:hidden">
             {view.map(r => {
               const [head, ...rest] = p.cols
-              const actions = (
-                <div className="flex shrink-0 items-center gap-1.5" onClick={e => e.stopPropagation()}>
-                  {p.extraActions?.(r)}
+              const editBtns = (<>
                   {p.onEdit && <button onClick={() => p.onEdit!(r)} className="rounded-lg bg-blue-50 p-2 text-blue-600 ring-1 ring-blue-100" title="Edit"><Pencil size={16} /></button>}
                   {p.onDelete && <button onClick={() => p.onDelete!(r)} className="rounded-lg bg-rose-50 p-2 text-rose-600 ring-1 ring-rose-100" title="Delete"><Trash2 size={16} /></button>}
-                </div>)
+                </>)
               return (
                 <div key={p.rowKey(r)} onClick={() => p.onRowClick?.(r)} className={cx('space-y-2.5 px-4 py-3.5', p.onRowClick && 'active:bg-blue-50')}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 text-[15px] font-bold text-slate-900">{head.render ? head.render(r) : String(val(head, r))}</div>
-                    {hasActions && actions}
+                    {(p.onEdit || p.onDelete) && <div className="flex shrink-0 items-center gap-1.5" onClick={e => e.stopPropagation()}>{editBtns}</div>}
                   </div>
                   {(() => {
                     const cols = rest.filter(c => !c.hideMobile && String(val(c, r)).trim() !== '' && String(val(c, r)) !== '—')
@@ -147,12 +145,13 @@ export function DataTable<T>(p: Props<T>) {
                     return (
                       <>
                         <dl className="grid grid-cols-3 gap-x-3">{main.map(cell)}</dl>
-                        {more.length > 0 && (
-                          <>
-                            {isOpen && <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-100 pt-2.5">{more.map(cell)}</dl>}
-                            <button type="button" onClick={e => { e.stopPropagation(); setOpenRows(o => { const n = new Set(o); const k = p.rowKey(r); n.has(k) ? n.delete(k) : n.add(k); return n }) }}
-                              className="flex items-center gap-1 text-xs font-bold text-blue-600">{isOpen ? 'Hide details' : 'More details'}<ChevronDown size={14} className={cx('transition', isOpen && 'rotate-180')} /></button>
-                          </>)}
+                        {more.length > 0 && isOpen && <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-100 pt-2.5">{more.map(cell)}</dl>}
+                        {(more.length > 0 || p.extraActions) && (
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            {more.length > 0 ? <button type="button" onClick={e => { e.stopPropagation(); setOpenRows(o => { const n = new Set(o); const k = p.rowKey(r); n.has(k) ? n.delete(k) : n.add(k); return n }) }}
+                              className="flex items-center gap-1 text-xs font-bold text-blue-600">{isOpen ? 'Hide details' : 'More details'}<ChevronDown size={14} className={cx('transition', isOpen && 'rotate-180')} /></button> : <span />}
+                            {p.extraActions && <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>{p.extraActions(r)}</div>}
+                          </div>)}
                       </>)
                   })()}
                 </div>)

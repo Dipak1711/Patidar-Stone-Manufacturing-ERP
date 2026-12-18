@@ -14,7 +14,7 @@ export function Button({ variant = 'primary', size = 'md', className, ...p }: Bu
     success: 'bg-emerald-600 text-white hover:bg-emerald-700',
     ghost: 'text-stone-600 hover:bg-stone-100',
   }
-  const s = { sm: 'px-2.5 py-1.5 text-xs min-h-8', md: 'px-5 py-2.5 text-[15px] min-h-12 rounded-xl', lg: 'px-6 py-3 text-base min-h-12 rounded-xl' }[size]
+  const s = { sm: 'px-2.5 py-1.5 text-xs min-h-8', md: 'px-3 py-2.5 text-[15px] min-h-12 rounded-xl whitespace-nowrap sm:px-5', lg: 'px-3 py-3 text-[15px] min-h-12 rounded-xl whitespace-nowrap sm:px-6 sm:text-base' }[size]
   return <button type="button" {...p} className={cx('inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed', v[variant], s, className)} />
 }
 
@@ -71,7 +71,7 @@ const ClipboardIcon = () => <Inbox size={22} />
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { key: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="scroll-thin mb-3 flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/70 bg-white p-1.5 shadow-[0_2px_8px_rgba(15,31,71,.06)] no-print">
+    <div className="scroll-thin mb-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl border border-slate-200/70 bg-white p-1.5 shadow-[0_2px_8px_rgba(15,31,71,.06)] no-print">
       {tabs.map(t => (
         <button key={t.key} onClick={() => onChange(t.key)}
           className={cx('flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold transition', value === t.key ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900')}>
@@ -188,11 +188,11 @@ export function RangeFilter({ value, onChange, options, inline }: { value: DateR
   const opts = RANGE_OPTS.filter(o => !options || options.includes(o.key))
   const { slot } = useContext(RangeSlotCtx)
   const body = (
-    <div className="flex flex-wrap items-center gap-2 no-print">
-      <label className="relative inline-flex items-center">
+    <div className="col-span-2 flex flex-wrap items-center gap-2 no-print sm:col-span-1">
+      <label className="relative inline-flex w-full items-center sm:w-auto">
         <CalendarDays size={16} className="pointer-events-none absolute left-3 text-blue-600" />
         <select value={value.key} onChange={e => onChange(makeRange(e.target.value as RangeKey, value.from, value.to))} aria-label="Period"
-          className="min-h-10 min-w-44 cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm font-bold text-slate-800 shadow-[0_2px_8px_rgba(15,31,71,.06)] hover:border-blue-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100">
+          className="min-h-10 w-full cursor-pointer appearance-none sm:min-w-44 sm:w-auto rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm font-bold text-slate-800 shadow-[0_2px_8px_rgba(15,31,71,.06)] hover:border-blue-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100">
           {opts.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
         </select>
         <ChevronDown size={16} className="pointer-events-none absolute right-3 text-slate-400" />

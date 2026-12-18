@@ -361,7 +361,7 @@ export function FullPage({ open, onClose, title, children, aside }: { open: bool
   if (!open) return null
   const target = document.getElementById('form-root')
   const page = (
-    <div className={cx('form-compact scroll-thin z-20 overflow-y-auto bg-[#eaf1fb] px-3 pb-4 pt-2.5 sm:px-4', target ? 'absolute inset-0' : 'fixed inset-0')}>
+    <div className={cx('form-compact scroll-thin z-20 overflow-y-auto bg-[#eaf1fb] px-3 pb-24 pt-2.5 sm:px-4 lg:pb-4', target ? 'absolute inset-0' : 'fixed inset-0')}>
       <div className="mx-auto max-w-[1400px]">
         <div className="mb-2.5 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-2 shadow-[0_4px_14px_rgba(15,31,71,.08)]">
           <button type="button" onClick={onClose} className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"><ArrowLeft size={16} />Back</button>
@@ -432,7 +432,7 @@ export function FormModal(p: FormModalProps) {
   const infos = p.fields.filter(f => f.type === 'info' && (!f.show || f.show(values)))
   const bottom = p.bottom?.(values)
   const page = (
-    <div className={cx('form-compact scroll-thin z-20 overflow-y-auto bg-[#eaf1fb] px-3 pb-4 pt-2.5 sm:px-4', target ? 'absolute inset-0' : 'fixed inset-0')}>
+    <div className={cx('form-compact scroll-thin z-20 overflow-y-auto bg-[#eaf1fb] px-3 pb-24 pt-2.5 sm:px-4 lg:pb-4', target ? 'absolute inset-0' : 'fixed inset-0')}>
       <div className="mx-auto max-w-[1400px]">
         <div className="mb-2.5 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-2 shadow-[0_4px_14px_rgba(15,31,71,.08)]">
           <button type="button" onClick={p.onClose} className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"><ArrowLeft size={16} />Back</button>
