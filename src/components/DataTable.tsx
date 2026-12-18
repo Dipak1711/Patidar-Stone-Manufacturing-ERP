@@ -3,6 +3,45 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Download, P
 import { Button, EmptyState, RangeSlotCtx } from './ui'
 import { cx, download, toCSV } from '../lib/utils'
 
+function FacetSelect({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState({ top: 0, left: 0, width: 0, max: 300 })
+  const btn = useRef<HTMLButtonElement>(null)
+  const all = 'All ' + label.replace(/ \/.*$/, '')
+  useEffect(() => {
+    if (!open) return
+    const r = btn.current!.getBoundingClientRect()
+    const below = window.innerHeight - r.bottom - 90
+    const up = below < 200 && r.top > below
+    setPos({ top: up ? Math.max(8, r.top - 4 - Math.min(300, r.top - 90)) : r.bottom + 4, left: Math.min(r.left, window.innerWidth - Math.max(r.width, 220) - 8), width: Math.max(r.width, 220), max: Math.min(300, up ? r.top - 90 : below) })
+    const close = (e: Event) => { if (!(e.target as HTMLElement).closest?.('[data-fs]')) setOpen(false) }
+    window.addEventListener('scroll', close, true); window.addEventListener('resize', close)
+    return () => { window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close) }
+  }, [open])
+  const items = [{ v: '', l: all }, ...options.map(o => ({ v: o, l: o }))]
+  return (
+    <>
+      <button ref={btn} type="button" aria-label={label} onClick={() => setOpen(o => !o)}
+        className={cx('flex min-h-10 min-w-0 flex-1 basis-[42%] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold shadow-sm focus:outline-none focus:ring-4 focus:ring-blue-100 sm:flex-none sm:basis-auto', value ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300')}>
+        <span className="truncate">{value || all}</span><ChevronDown size={16} className="shrink-0 text-slate-400" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-[80]" onClick={() => setOpen(false)} />
+          <div data-fs className="fixed z-[81] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl ring-4 ring-blue-100/60" style={{ top: pos.top, left: pos.left, width: pos.width }}>
+            <div className="scroll-thin overflow-y-auto overscroll-contain py-1" style={{ maxHeight: pos.max }}>
+              {items.map(o => (
+                <button key={o.v} type="button" onClick={() => { onChange(o.v); setOpen(false) }}
+                  className={cx('block w-full px-3 py-2.5 text-left text-sm hover:bg-blue-50', o.v === value && 'bg-blue-50 font-semibold text-blue-700')}>{o.l}</button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
 export interface Col<T> {
   key: string; label: string; render?: (r: T) => ReactNode
   value?: (r: T) => string | number            // sorting + CSV + search
@@ -93,11 +132,7 @@ export function DataTable<T>(p: Props<T>) {
             <input className="inp !rounded-full !pl-9" placeholder={p.searchPlaceholder || 'Search...'} value={q} onChange={e => setQ(e.target.value)} />
           </div>
           {facets.map(f => (
-            <select key={f.key} value={colFilter[f.key] || ''} onChange={e => setColFilter(c => ({ ...c, [f.key]: e.target.value }))} aria-label={f.label}
-              className={cx('min-h-10 min-w-0 flex-1 basis-[42%] cursor-pointer rounded-xl border bg-white px-3 py-2 sm:flex-none sm:basis-auto text-sm font-semibold shadow-sm focus:outline-none focus:ring-4 focus:ring-blue-100', colFilter[f.key] ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:border-slate-300')}>
-              <option value="">All {f.label.replace(/ \/.*$/, '')}</option>
-              {f.options.map(o => <option key={o} value={o}>{o}</option>)}
-            </select>))}
+            <FacetSelect key={f.key} label={f.label} value={colFilter[f.key] || ''} options={f.options} onChange={v => setColFilter(c => ({ ...c, [f.key]: v }))} />))}
           {Object.values(colFilter).some(Boolean) && <button onClick={() => setColFilter({})} className="rounded-lg px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50">Clear</button>}
           {p.filters && <div className="flex min-w-0 flex-1 basis-[42%] flex-wrap gap-2 sm:flex-none sm:basis-auto [&>select]:min-w-0 [&>select]:flex-1">{p.filters}</div>}
           <div className="flex w-full items-center gap-2 sm:contents">

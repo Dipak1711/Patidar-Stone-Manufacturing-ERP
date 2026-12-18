@@ -98,7 +98,7 @@ const overview = (v: string) => v.replace(/(\d[\d,]*)\.(\d+)/g, (_, a, b) => Mat
 export function StatCard({ label, value, sub, icon, tone = 'amber', onClick }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; tone?: StatTone; onClick?: () => void }) {
   const t = STAT[tone] ?? STAT.amber
   return (
-    <div onClick={onClick} className={cx('flex flex-col justify-between rounded-2xl border bg-gradient-to-br px-4 py-3 shadow-[0_4px_14px_rgba(15,31,71,.06)]', t.card, onClick && 'cursor-pointer transition hover:-translate-y-px hover:shadow-md')}>
+    <div onClick={onClick} className={cx('flex flex-col justify-between rounded-2xl border bg-gradient-to-br px-4 py-3 shadow-[0_4px_14px_rgba(15,31,71,.06)] max-lg:[&:last-child:nth-child(odd)]:col-span-2', t.card, onClick && 'cursor-pointer transition hover:-translate-y-px hover:shadow-md')}>
       <div className="flex items-center gap-3">
         {icon && <div className={cx('hidden h-11 w-11 shrink-0 sm:flex items-center justify-center rounded-xl border bg-white/80 shadow-sm backdrop-blur', t.chip)}>{icon}</div>}
         <div className="min-w-0">
