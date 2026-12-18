@@ -222,7 +222,7 @@ export default function Layout() {
           </div>
         )}
         </div>
-        <main className="scroll-thin flex-1 overflow-y-auto p-3 pb-24 sm:p-4 sm:pt-2.5 lg:pb-3"><Outlet context={{ range }} /></main>
+        <div className="relative flex min-h-0 flex-1 flex-col"><main className="scroll-thin flex-1 overflow-y-auto p-3 pb-24 sm:p-4 sm:pt-2.5 lg:pb-3"><Outlet context={{ range }} /></main><div id="form-root" /></div>
         <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white lg:hidden no-print">
           {bottom.filter(b => can(b.m)).map(b => (
             <NavLink key={b.to} to={b.to} end={b.to === '/'} className={({ isActive }) => cx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold', isActive ? 'text-blue-700' : 'text-slate-500')}>{b.icon}{b.label}</NavLink>

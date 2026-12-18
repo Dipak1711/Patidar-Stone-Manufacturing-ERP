@@ -36,22 +36,22 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={home} />
-        <Route path="expenses" element={<Guard m="expenses"><Expenses /></Guard>} />
-        <Route path="mining" element={<Guard m="mining"><Mining /></Guard>} />
-        <Route path="plant" element={<Guard m="plant"><Plant /></Guard>} />
-        <Route path="vehicles" element={<Guard m="vehicles"><Vehicles /></Guard>} />
-        <Route path="diesel" element={<Guard m="diesel"><Diesel /></Guard>} />
-        <Route path="staff" element={<Guard m="staff"><Staff /></Guard>} />
-        <Route path="sales" element={<Guard m="sales"><Sales /></Guard>} />
+        <Route path="expenses/*" element={<Guard m="expenses"><Expenses /></Guard>} />
+        <Route path="mining/*" element={<Guard m="mining"><Mining /></Guard>} />
+        <Route path="plant/*" element={<Guard m="plant"><Plant /></Guard>} />
+        <Route path="vehicles/*" element={<Guard m="vehicles"><Vehicles /></Guard>} />
+        <Route path="diesel/*" element={<Guard m="diesel"><Diesel /></Guard>} />
+        <Route path="staff/*" element={<Guard m="staff"><Staff /></Guard>} />
+        <Route path="sales/*" element={<Guard m="sales"><Sales /></Guard>} />
         <Route path="sales/:id/print" element={<Guard m="sales"><InvoicePrint /></Guard>} />
-        <Route path="purchases" element={<Guard m="purchases"><Purchases /></Guard>} />
-        <Route path="payments" element={<Guard m="payments"><Payments /></Guard>} />
-        <Route path="accounting" element={<Guard m="accounting"><Accounting /></Guard>} />
-        <Route path="transport" element={<Guard m="transport"><Transport /></Guard>} />
-        <Route path="reports" element={<Guard m="reports"><Reports /></Guard>} />
-        <Route path="units" element={<Guard m="units"><Units /></Guard>} />
-        <Route path="users" element={<Guard m="users"><Users /></Guard>} />
-        <Route path="backup" element={<Guard m="backup"><Backup /></Guard>} />
+        <Route path="purchases/*" element={<Guard m="purchases"><Purchases /></Guard>} />
+        <Route path="payments/*" element={<Guard m="payments"><Payments /></Guard>} />
+        <Route path="accounting/*" element={<Guard m="accounting"><Accounting /></Guard>} />
+        <Route path="transport/*" element={<Guard m="transport"><Transport /></Guard>} />
+        <Route path="reports/*" element={<Guard m="reports"><Reports /></Guard>} />
+        <Route path="units/*" element={<Guard m="units"><Units /></Guard>} />
+        <Route path="users/*" element={<Guard m="users"><Users /></Guard>} />
+        <Route path="backup/*" element={<Guard m="backup"><Backup /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

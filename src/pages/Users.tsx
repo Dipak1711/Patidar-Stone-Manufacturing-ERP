@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { Badge, Button, Modal, PageHeader, useUi } from '../components/ui'
+import { Badge, Button, PageHeader, useUi } from '../components/ui'
+import { FullPage, SectionCard } from '../components/form'
 import { DataTable } from '../components/DataTable'
 import { MODULES, ROLE_LABEL, defaultPermissions, useAuth } from '../lib/auth'
 import { db, useCollection } from '../lib/store'
@@ -50,24 +51,34 @@ export default function Users() {
         cols={[{ key: 'name', label: 'Name', render: u => <b>{u.name}</b> }, { key: 'username', label: 'Username' }, { key: 'role', label: 'Role', value: u => ROLE_LABEL[u.role], render: u => <Badge tone={u.role === 'owner' ? 'amber' : 'blue'}>{ROLE_LABEL[u.role]}</Badge> },
           { key: 'units', label: 'Units', value: u => (u.role === 'owner' || !u.unitIds.length ? 'All units' : u.unitIds.map(id => units.find(x => x.id === id)?.name).join(', ')) }, { key: 'active', label: 'Status', render: u => (u.active ? <Badge tone="green">Active</Badge> : <Badge tone="red">Off</Badge>) }]}
         extraActions={u => <><button onClick={() => { setErr(''); setEdit({ ...u, password: '' }) }} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100"><Pencil size={16} /></button><button onClick={() => remove(u)} className="rounded-lg p-2 text-stone-500 hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button></>} />
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Edit User' : 'Add User'} wide footer={<><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={save}>Save User</Button></>}>
-        {edit && (<div className="space-y-4">
+      <FullPage open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Edit User' : 'Add User'}
+        aside={<section className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_4px_14px_rgba(15,31,71,.08)]">
+          {err && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{err}</p>}
+          <div className="flex flex-wrap items-center justify-end gap-2.5"><Button variant="secondary" className="min-w-28" onClick={() => setEdit(null)}>Cancel</Button><Button className="min-w-36" onClick={save}>Save User</Button></div></section>}>
+        {edit && (<>
+          <SectionCard title="Account Details">
+            <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className="lbl">Full name *</label><input className="inp" value={edit.name || ''} onChange={e => setEdit({ ...edit, name: e.target.value })} /></div>
             <div><label className="lbl">Username *</label><input className="inp" autoCapitalize="off" value={edit.username || ''} onChange={e => setEdit({ ...edit, username: e.target.value })} /></div>
             <div><label className="lbl">{edit.id ? 'New password (leave empty to keep old)' : 'Password *'}</label><input type="text" className="inp" value={edit.password || ''} onChange={e => setEdit({ ...edit, password: e.target.value })} /></div>
             <div><label className="lbl">Role</label><select className="inp" value={edit.role} onChange={e => setRole(e.target.value as Role)}>{(Object.keys(ROLE_LABEL) as Role[]).map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></div>
           </div>
+          <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={edit.active !== false} onChange={e => setEdit({ ...edit, active: e.target.checked })} />This user can sign in</label>
+            </div>
+          </SectionCard>
           {edit.role !== 'owner' && (<>
-            <div><label className="lbl">Which units can this person see? (none selected = all)</label><div className="flex flex-wrap gap-2">{units.map(u => { const on = (edit.unitIds || []).includes(u.id); return <button key={u.id} type="button" onClick={() => setEdit({ ...edit, unitIds: on ? edit.unitIds!.filter(x => x !== u.id) : [...(edit.unitIds || []), u.id] })} className={cx('rounded-lg border px-3 py-2 text-sm font-semibold', on ? 'border-brand-500 bg-amber-50 text-brand-800' : 'border-stone-300 text-stone-600')}>{u.name}</button> })}</div></div>
-            <div><label className="lbl">What can this person do?</label>
+            <SectionCard title="Unit Access" tone="emerald">
+              <div><label className="lbl">Which units can this person see? (none selected = all)</label><div className="flex flex-wrap gap-2">{units.map(u => { const on = (edit.unitIds || []).includes(u.id); return <button key={u.id} type="button" onClick={() => setEdit({ ...edit, unitIds: on ? edit.unitIds!.filter(x => x !== u.id) : [...(edit.unitIds || []), u.id] })} className={cx('rounded-lg border px-3 py-2 text-sm font-semibold', on ? 'border-brand-500 bg-amber-50 text-brand-800' : 'border-stone-300 text-stone-600')}>{u.name}</button> })}</div></div>
+            </SectionCard>
+            <SectionCard title="What can this person do?" tone="amber">
+            <div>
               <div className="scroll-thin overflow-x-auto rounded-lg border"><table className="w-full text-sm"><thead className="bg-stone-50"><tr><th className="th">Part of software</th>{ACTIONS.map(a => <th key={a} className="th text-center">{A_LABEL[a]}</th>)}</tr></thead>
-                <tbody className="divide-y">{MODULES.map(m => <tr key={m.key}><td className="td font-medium">{m.label}</td>{ACTIONS.map(a => <td key={a} className="td text-center"><input type="checkbox" className="h-5 w-5 accent-amber-600" checked={!!edit.permissions?.[m.key]?.[a]} onChange={() => toggle(m.key, a)} /></td>)}</tr>)}</tbody></table></div></div>
+                <tbody className="divide-y">{MODULES.map(m => <tr key={m.key}><td className="td font-medium">{m.label}</td>{ACTIONS.map(a => <td key={a} className="td text-center"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={!!edit.permissions?.[m.key]?.[a]} onChange={() => toggle(m.key, a)} /></td>)}</tr>)}</tbody></table></div></div>
+            </SectionCard>
           </>)}
-          <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="h-5 w-5 accent-amber-600" checked={edit.active !== false} onChange={e => setEdit({ ...edit, active: e.target.checked })} />This user can sign in</label>
-          {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{err}</p>}
-        </div>)}
-      </Modal>
+        </>)}
+      </FullPage>
     </>
   )
 }

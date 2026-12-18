@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, ReactNode } from 'react'
-import { ChevronDown, FileText, Paperclip, Plus, Trash2, X, Search } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, ChevronDown, ChevronRight, ClipboardList, FileText, IndianRupee, Layers, Paperclip, Plus, Save, Trash2, X, Search } from 'lucide-react'
 import { Button, Modal, useUi } from './ui'
 import { cx, n } from '../lib/utils'
 import { db, useCollection, StorageFullError } from '../lib/store'
@@ -14,6 +16,7 @@ export interface FieldDef {
   readOnly?: boolean | ((v: any) => boolean)
   show?: (v: any) => boolean
   span?: 1 | 2
+  section?: string
   prefix?: string; suffix?: string
   lineFields?: FieldDef[]; lineDerive?: (line: any, changed: string, all: any) => any; addLabel?: string; newLine?: () => any
   info?: (v: any) => ReactNode
@@ -207,7 +210,7 @@ function LinesField({ f, values, set }: { f: FieldDef; values: any; set: (name: 
   )
 }
 
-/* ---------- form modal ---------- */
+/* ---------- full-page form (opens on its own route, with Back) ---------- */
 export interface FormModalProps {
   open: boolean; onClose: () => void; title: string; fields: FieldDef[]
   initial: any
@@ -227,8 +230,96 @@ function normalize(fields: FieldDef[], v: any) {
   }
   return out
 }
+
+const SECTION_ORDER = ['Basic Details', 'Items', 'Amounts', 'Notes & Attachments']
+const SECTION_META: Record<string, { icon: ReactNode; badge: string; bar: string }> = {
+  'Basic Details': { icon: <ClipboardList size={16} />, badge: 'bg-blue-600 shadow-blue-600/30', bar: 'from-blue-50/80' },
+  Items: { icon: <Layers size={16} />, badge: 'bg-indigo-600 shadow-indigo-600/30', bar: 'from-indigo-50/80' },
+  Amounts: { icon: <IndianRupee size={16} />, badge: 'bg-emerald-600 shadow-emerald-600/30', bar: 'from-emerald-50/80' },
+  'Notes & Attachments': { icon: <Paperclip size={16} />, badge: 'bg-amber-500 shadow-amber-500/30', bar: 'from-amber-50/80' },
+}
+const EXTRA_META = [{ icon: <FileText size={16} />, badge: 'bg-violet-600 shadow-violet-600/30', bar: 'from-violet-50/80' }, { icon: <FileText size={16} />, badge: 'bg-sky-600 shadow-sky-600/30', bar: 'from-sky-50/80' }]
+function sectionsOf(fields: FieldDef[]) {
+  const out: { title: string; fields: FieldDef[] }[] = []
+  const explicit = fields.some(f => f.section)
+  let cur = ''
+  for (const f of fields) {
+    let t: string
+    if (explicit) { cur = f.section || cur || 'Details'; t = cur }
+    else if (f.type === 'lines') t = 'Items'
+    else if (f.type === 'number' || f.type === 'info') t = 'Amounts'
+    else if (f.type === 'textarea' || f.type === 'file') t = 'Notes & Attachments'
+    else t = 'Basic Details'
+    let sec = out.find(x => x.title === t)
+    if (!sec) { sec = { title: t, fields: [] }; out.push(sec) }
+    sec.fields.push(f)
+  }
+  if (!explicit) out.sort((a, b) => SECTION_ORDER.indexOf(a.title) - SECTION_ORDER.indexOf(b.title))
+  if (out.length === 1) out[0].title = 'Details'
+  return out
+}
+const PARENT_LABEL: Record<string, string> = { '': 'Dashboard', plant: 'Plant Production', vehicles: 'Trucks & Trips', diesel: 'Diesel', transport: 'Transport', accounting: 'Accounts & Ledgers', staff: 'Staff & Salary', units: 'Company & Units', backup: 'Backup & Restore' }
+const isFormUrl = (l: { pathname: string; search: string }) => /\/(new|edit)$/.test(l.pathname) || /[?&]form=/.test(l.search)
+
+function useFormRoute(open: boolean, title: string, onClose: () => void) {
+  const loc = useLocation()
+  const navigate = useNavigate()
+  const pushed = useRef(false)
+  const seg = loc.pathname.replace(/\/(new|edit)$/, '').split('/')[1] || ''
+  const parent = PARENT_LABEL[seg] ?? (seg.charAt(0).toUpperCase() + seg.slice(1))
+  // give the form its own address (e.g. #/mining/new) so the browser Back button works
+  useEffect(() => {
+    if (open && !pushed.current) {
+      const slug = /^edit/i.test(title) ? 'edit' : 'new'
+      const base = loc.pathname.replace(/\/(new|edit)$/, '')
+      pushed.current = true
+      navigate(base === '/' || base === '' ? `/?form=${slug}` : `${base}/${slug}`)
+    } else if (!open && pushed.current) {
+      pushed.current = false
+      if (isFormUrl(loc)) navigate(-1)
+    }
+  }, [open])  // eslint-disable-line
+  useEffect(() => { if (open && pushed.current && !isFormUrl(loc)) { pushed.current = false; onClose() } }, [loc])  // eslint-disable-line
+  useEffect(() => {
+    if (!open) return
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
+  }, [open, onClose])  // eslint-disable-line
+  return parent
+}
+export function FullPage({ open, onClose, title, children, aside }: { open: boolean; onClose: () => void; title: string; children: ReactNode; aside?: ReactNode }) {
+  const parent = useFormRoute(open, title, onClose)
+  if (!open) return null
+  const target = document.getElementById('form-root')
+  const page = (
+    <div className={cx('form-compact scroll-thin z-20 overflow-y-auto bg-[#eaf1fb] px-3 pb-4 pt-2.5 sm:px-4', target ? 'absolute inset-0' : 'fixed inset-0')}>
+      <div className="mx-auto max-w-[1400px]">
+        <div className="mb-2.5 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-2 shadow-[0_4px_14px_rgba(15,31,71,.08)]">
+          <button type="button" onClick={onClose} className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"><ArrowLeft size={16} />Back</button>
+          <nav aria-label="Breadcrumb" className="min-w-0 flex-1"><p className="flex items-center gap-1.5 text-sm font-medium text-slate-500"><button type="button" onClick={onClose} className="hover:text-blue-600 hover:underline">{parent}</button><ChevronRight size={12} /><span className="font-semibold text-slate-700">{title}</span></p></nav>
+        </div>
+        <div className="space-y-4">
+          <div className="space-y-4"><h1 className="px-1 text-lg font-extrabold text-slate-900">{title}</h1>{children}</div>
+          <aside className="space-y-4">{aside}</aside>
+        </div>
+      </div>
+    </div>
+  )
+  return target ? createPortal(page, target) : page
+}
+export function SectionCard({ title, icon, tone = 'blue', children }: { title: string; icon?: ReactNode; tone?: 'blue' | 'emerald' | 'amber' | 'indigo'; children: ReactNode }) {
+  const m = { blue: ['bg-blue-600 shadow-blue-600/30', 'from-blue-50/80'], emerald: ['bg-emerald-600 shadow-emerald-600/30', 'from-emerald-50/80'], amber: ['bg-amber-500 shadow-amber-500/30', 'from-amber-50/80'], indigo: ['bg-indigo-600 shadow-indigo-600/30', 'from-indigo-50/80'] }[tone]
+  return (
+    <section className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-[0_4px_14px_rgba(15,31,71,.08)]">
+      <h2 className={cx('flex items-center gap-2.5 border-b border-slate-100 bg-gradient-to-r to-white px-4 py-2.5 text-sm font-bold text-slate-800', m[1])}><span className={cx('flex h-7 w-7 items-center justify-center rounded-lg text-white shadow-sm', m[0])}>{icon ?? <ClipboardList size={16} />}</span>{title}</h2>
+      <div className="p-4">{children}</div>
+    </section>
+  )
+}
+
 export function FormModal(p: FormModalProps) {
   const { toast } = useUi()
+  const parent = useFormRoute(p.open, p.title, p.onClose)
   const [values, setValues] = useState<any>(p.initial)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -266,15 +357,65 @@ export function FormModal(p: FormModalProps) {
       else setError(e?.message || 'Something went wrong')
     } finally { setBusy(false) }
   }
-  return (
-    <Modal open={p.open} onClose={p.onClose} title={p.title} wide={p.wide}
-      footer={<>{p.footerExtra}<Button variant="secondary" onClick={p.onClose}>Cancel</Button><Button onClick={submit} disabled={busy}>{p.submitLabel || 'Save'}</Button></>}>
-      {p.top}
-      <form onSubmit={e => { e.preventDefault(); submit() }} className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        {p.fields.map(f => <Field key={f.name} f={f} values={values} set={set} />)}
-      </form>
-      {p.bottom?.(values)}
-      {error && <div className="mt-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700">{error}</div>}
-    </Modal>
+  if (!p.open) return null
+  const target = typeof document !== 'undefined' ? document.getElementById('form-root') : null
+  const secs = sectionsOf(p.fields.filter(f => f.type !== 'info'))
+  const infos = p.fields.filter(f => f.type === 'info' && (!f.show || f.show(values)))
+  const bottom = p.bottom?.(values)
+  const page = (
+    <div className={cx('form-compact scroll-thin z-20 overflow-y-auto bg-[#eaf1fb] px-3 pb-4 pt-2.5 sm:px-4', target ? 'absolute inset-0' : 'fixed inset-0')}>
+      <div className="mx-auto max-w-[1400px]">
+        <div className="mb-2.5 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-2 shadow-[0_4px_14px_rgba(15,31,71,.08)]">
+          <button type="button" onClick={p.onClose} className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"><ArrowLeft size={16} />Back</button>
+          <nav aria-label="Breadcrumb" className="min-w-0 flex-1"><p className="flex items-center gap-1.5 text-sm font-medium text-slate-500"><button type="button" onClick={p.onClose} className="hover:text-blue-600 hover:underline">{parent}</button><ChevronRight size={12} /><span className="font-semibold text-slate-700">{p.title}</span></p></nav>
+        </div>
+        <form onSubmit={e => { e.preventDefault(); submit() }} className="space-y-4">
+          {p.top}
+          <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-[0_4px_14px_rgba(15,31,71,.08)]">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-2.5"><h1 className="truncate text-lg font-extrabold text-slate-900">{p.title}</h1><p className="shrink-0 text-xs text-slate-500"><span className="font-bold text-red-500">*</span> required fields</p></div>
+            {(() => {
+              const render = (sec: { title: string; fields: FieldDef[] }, i: number, half?: boolean) => {
+                const meta = SECTION_META[sec.title] ?? (sec.title === 'Details' ? SECTION_META['Basic Details'] : EXTRA_META[i % 2])
+                return (
+                  <section key={sec.title} className={cx(!half && i > 0 && 'border-t border-slate-100')}>
+                    <h2 className={cx('flex items-center gap-2.5 bg-gradient-to-r to-white px-4 py-1.5 text-sm font-bold text-slate-800', meta.bar)}>
+                      <span className={cx('flex h-7 w-7 items-center justify-center rounded-lg text-white shadow-sm', meta.badge)}>{meta.icon}</span>{sec.title}
+                    </h2>
+                    <div className={cx('grid grid-cols-1 gap-x-4 gap-y-2.5 px-4 pb-3.5 pt-2.5 sm:grid-cols-2', half ? 'xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4')}>
+                      {sec.fields.map(f => <Field key={f.name} f={f} values={values} set={set} />)}
+                    </div>
+                  </section>
+                )
+              }
+              const out: ReactNode[] = []
+              for (let i = 0; i < secs.length; i++) {
+                const cur = secs[i], nxt = secs[i + 1]
+                if (cur.title === 'Amounts' && nxt?.title === 'Notes & Attachments') {
+                  out.push(<div key="pair" className="grid border-t border-slate-100 xl:grid-cols-2 xl:divide-x xl:divide-slate-100">{render(cur, i, true)}<div className="border-t border-slate-100 xl:border-t-0">{render(nxt, i + 1, true)}</div></div>)
+                  i++
+                } else out.push(render(cur, i))
+              }
+              return out
+            })()}
+            {(bottom || infos.length > 0) && (
+              <section className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-100 bg-gradient-to-r from-sky-50/80 to-white px-4 py-2">
+                <h2 className="flex items-center gap-2.5 text-sm font-bold text-slate-800"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-600 text-white shadow-sm shadow-sky-600/30"><ClipboardList size={16} /></span>Summary</h2>
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{infos.map(f => <div key={f.name} className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm text-amber-900 ring-1 ring-amber-100">{f.info?.(values)}</div>)}{bottom}</div>
+              </section>
+            )}
+            <footer className="border-t border-slate-200 bg-slate-50/70 px-4 py-2.5">
+              {error && <div className="mb-3 rounded-xl bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700">{error}</div>}
+              <div className="flex flex-wrap items-center justify-end gap-2.5">
+                {p.footerExtra}
+                <Button variant="secondary" onClick={p.onClose} className="min-w-28 !min-h-10">Cancel</Button>
+                <Button onClick={submit} disabled={busy} className="min-w-36 !min-h-10"><Save size={16} />{p.submitLabel || 'Save'}</Button>
+              </div>
+            </footer>
+          </div>
+          <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
+        </form>
+      </div>
+    </div>
   )
+  return target ? createPortal(page, target) : page
 }

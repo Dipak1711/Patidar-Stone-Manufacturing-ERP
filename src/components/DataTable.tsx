@@ -16,11 +16,19 @@ interface Props<T> {
   exportName?: string; footer?: ReactNode; empty?: { title: string; hint?: string; action?: ReactNode }
   defaultSort?: { key: string; dir: 'asc' | 'desc' }; toolbar?: ReactNode; hideTools?: boolean
 }
+function pageList(cur: number, total: number): number[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i)
+  const set = new Set([0, total - 1, cur - 1, cur, cur + 1])
+  const arr = [...set].filter(x => x >= 0 && x < total).sort((a, b) => a - b)
+  const out: number[] = []
+  arr.forEach((x, i) => { if (i && x - arr[i - 1] > 1) out.push(-1); out.push(x) })
+  return out
+}
 export function DataTable<T>(p: Props<T>) {
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
   const [sort, setSort] = useState(p.defaultSort || null)
-  const size = p.pageSize || 15
+  const [size, setSize] = useState(p.pageSize || 15)
   const val = (c: Col<T>, r: T): string | number => c.value ? c.value(r) : ((r as any)[c.key] ?? '')
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -35,7 +43,7 @@ export function DataTable<T>(p: Props<T>) {
     }
     return r
   }, [p.rows, q, sort])  // eslint-disable-line
-  useEffect(() => setPage(0), [q, p.rows.length])
+  useEffect(() => setPage(0), [q, p.rows.length, size])
   const pages = Math.max(1, Math.ceil(filtered.length / size))
   const view = filtered.slice(page * size, page * size + size)
   const hasActions = p.onEdit || p.onDelete || p.extraActions
@@ -63,7 +71,7 @@ export function DataTable<T>(p: Props<T>) {
       ) : (
         <div className="scroll-thin overflow-x-auto">
           <table className="w-full min-w-max text-left">
-            <thead className="border-b border-stone-200 bg-stone-50">
+            <thead className="border-b border-slate-200 bg-slate-50">
               <tr>
                 {p.cols.map(c => (
                   <th key={c.key} className={cx('th cursor-pointer select-none', c.align === 'right' && '!text-right', c.align === 'center' && '!text-center')}
@@ -74,9 +82,9 @@ export function DataTable<T>(p: Props<T>) {
                 {hasActions && <th className="th no-print" />}
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-slate-100">
               {view.map(r => (
-                <tr key={p.rowKey(r)} onClick={() => p.onRowClick?.(r)} className={cx('hover:bg-amber-50/40', p.onRowClick && 'cursor-pointer')}>
+                <tr key={p.rowKey(r)} onClick={() => p.onRowClick?.(r)} className={cx('hover:bg-blue-50/50', p.onRowClick && 'cursor-pointer')}>
                   {p.cols.map(c => (
                     <td key={c.key} className={cx('td', c.align === 'right' && 'text-right tabular-nums', c.align === 'center' && 'text-center', c.className)}>
                       {c.render ? c.render(r) : String(val(c, r))}
@@ -96,13 +104,22 @@ export function DataTable<T>(p: Props<T>) {
           </table>
         </div>
       )}
-      {filtered.length > size && (
-        <div className="flex items-center justify-between border-t border-stone-100 px-4 py-2.5 text-sm text-stone-500 no-print">
-          <span>{page * size + 1}–{Math.min(filtered.length, page * size + size)} of {filtered.length}</span>
+      {filtered.length > 10 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 text-sm text-slate-500 no-print">
+          <div className="flex items-center gap-3">
+            <span>Showing <b className="text-slate-700">{page * size + 1}–{Math.min(filtered.length, page * size + size)}</b> of <b className="text-slate-700">{filtered.length}</b></span>
+            <label className="hidden items-center gap-1.5 sm:flex">Rows
+              <select value={size} onChange={e => setSize(+e.target.value)} className="rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-semibold text-slate-700">
+                {[10, 15, 25, 50, 100].map(x => <option key={x} value={x}>{x}</option>)}
+              </select>
+            </label>
+          </div>
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></Button>
-            <span className="px-2">Page {page + 1} / {pages}</span>
-            <Button variant="ghost" size="sm" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}><ChevronRight size={16} /></Button>
+            <button disabled={page === 0} onClick={() => setPage(page - 1)} className="flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft size={14} />Prev</button>
+            {pageList(page, pages).map((x, i) => x === -1
+              ? <span key={i} className="px-1 text-slate-400">…</span>
+              : <button key={i} onClick={() => setPage(x)} className={cx('h-8 min-w-8 rounded-lg px-2 text-xs font-bold', x === page ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700')}>{x + 1}</button>)}
+            <button disabled={page >= pages - 1} onClick={() => setPage(page + 1)} className="flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40">Next<ChevronRight size={14} /></button>
           </div>
         </div>
       )}
