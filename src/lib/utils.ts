@@ -134,3 +134,10 @@ export function printNode(node: HTMLElement | null, title = 'Print') {
   w.document.close()
   setTimeout(() => { w.focus(); w.print() }, 500)
 }
+
+export const lakh = (v: number) => {
+  const a = Math.abs(v), sg = v < 0 ? '-' : ''
+  if (a >= 1e7) return `${sg}₹${(a / 1e7).toFixed(2)} Cr`
+  if (a >= 1e5) return `${sg}₹${(a / 1e5).toFixed(2)} L`
+  return money(Math.round(v))
+}

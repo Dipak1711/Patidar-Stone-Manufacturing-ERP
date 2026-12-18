@@ -2,12 +2,12 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --color-brand-50: #fffbeb; --color-brand-100: #fef3c7; --color-brand-200: #fde68a; --color-brand-300: #fcd34d;
-  --color-brand-400: #fbbf24; --color-brand-500: #f59e0b; --color-brand-600: #d97706; --color-brand-700: #b45309;
-  --color-brand-800: #92400e; --color-brand-900: #78350f;
+  --color-brand-50: #eff6ff; --color-brand-100: #dbeafe; --color-brand-200: #bfdbfe; --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa; --color-brand-500: #3b82f6; --color-brand-600: #1d6fe8; --color-brand-700: #1558c0;
+  --color-brand-800: #1e40af; --color-brand-900: #1e3a8a;
 }
 html, body, #root { height: 100%; }
-body { @apply bg-stone-100 text-stone-800 text-[15px] antialiased; }
+body { @apply bg-[#eaf1fb] text-slate-800 text-[14px] antialiased; }
 input, select, textarea, button { font-family: inherit; }
 .inp { @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-[15px] text-stone-900 placeholder:text-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:bg-stone-100 disabled:text-stone-500; min-height: 44px; }
 .inp[readonly] { @apply bg-stone-50 font-semibold; }

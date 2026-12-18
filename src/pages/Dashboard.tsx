@@ -1,114 +1,215 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, Factory, Fuel, IndianRupee, Pickaxe, Plus, Receipt, Truck, Users, Wallet, FileText, Route } from 'lucide-react'
-import { Badge, Button, Card, PageHeader, RangeFilter, StatCard } from '../components/ui'
+import { ReactNode, useMemo, useState } from 'react'
+import { useNavigate, useOutletContext } from 'react-router-dom'
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Handshake, HardHat, ChartNoAxesColumn, ArrowDown, ArrowUp, Banknote, Bell, Building2, Droplets, Factory, FileText, Fuel, HandCoins, IndianRupee, Landmark, LineChart, Pickaxe, Plus, Receipt, TrendingUp, Truck, Users, Wallet, Wrench, Zap, BarChart3, Info, Clock, PackageCheck, Coins } from 'lucide-react'
 import { ExpenseFormModal } from './Expenses'
 import { usePage } from '../lib/hooks'
-import { dieselStats, movements, partyBalances, pendingPurchases, pendingSales } from '../lib/calc'
-import { addDays, fmtDate, inRange, makeRange, money, round2, sum, today, tonsFmt, groupSum } from '../lib/utils'
+import { book, dieselStats, partyBalances, pendingPurchases, pendingSales, profitLoss, purchasePaid, salePaid, statusOf } from '../lib/calc'
+import type { DateRange } from '../lib/utils'
+import { addDays, cx, fmtDate, inRange, lakh, makeRange, money, round2, sum, today, tonsFmt } from '../lib/utils'
 
-const PIE = ['#d97706', '#0f766e', '#475569', '#b91c1c', '#7c3aed', '#0369a1', '#65a30d', '#be185d', '#a16207', '#0e7490']
+function Section({ icon, title, action, children, className }: { icon: ReactNode; title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <div className={cx('flex flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-[0_4px_14px_rgba(15,31,71,.10)]', className)}>
+      <div className="flex items-center justify-between bg-[#0e1f47] px-4 py-2 text-white"><h3 className="flex items-center gap-2.5 whitespace-nowrap text-sm font-bold"><span>{icon}</span>{title}</h3>{action}</div>
+      {children}
+    </div>
+  )
+}
+const shortDate = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+function Spark({ data, color }: { data: number[]; color: string }) {
+  const max = Math.max(...data, 1), w = 100, h = 30
+  const pts = data.map((v, i) => `${(i / Math.max(data.length - 1, 1)) * w},${h - 3 - (v / max) * (h - 8)}`).join(' ')
+  return <svg viewBox={`0 0 ${w} ${h}`} className="h-6 w-16" preserveAspectRatio="none"><polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+}
 
 export default function Dashboard() {
   const pg = usePage('dashboard')
   const { d } = pg
   const nav = useNavigate()
-  const [range, setRange] = useState(makeRange('today'))
-  const [exOpen, setExOpen] = useState(false)
-  const t = today()
   const sc = pg.inScope
-  const R = (arr: any[]) => arr.filter(x => sc(x.unitId) && inRange(x.date, range))
-  const T = (arr: any[]) => arr.filter(x => sc(x.unitId) && x.date === t)
-  const prod = R(d.production_entries), mining = R(d.mining_entries), sales = R(d.sales_invoices), exps = R(d.expense_entries).filter(e => !e.purchaseId)
-  const trips = R(d.transport_entries), dieselIss = R(d.diesel_entries)
-  const diesel = dieselStats(d, sc)
-  const salaryPaid = sum(R(d.salary_entries).filter(s => s.type === 'payment' || s.type === 'advance'), s => s.amount)
-  const staffExp = salaryPaid + sum(exps.filter(e => e.category === 'Staff Expenses'), e => e.amount)
-  const recv = sum(partyBalances(d, 'customer', sc).filter(x => x.balance > 0), x => x.balance)
-  const payable = sum([...partyBalances(d, 'supplier', sc), ...partyBalances(d, 'contractor', sc), ...partyBalances(d, 'employee', sc)].filter(x => x.balance > 0), x => x.balance)
-  const ps = pendingSales(d, sc), pp = pendingPurchases(d, sc)
-  const overdueC = ps.filter(x => x.overdueDays > 0), dueS = pp.filter(x => x.dueDate <= addDays(t, 2))
-  const expiring = d.vehicles.filter(v => sc(v.unitId) && v.insuranceExpiry && v.insuranceExpiry <= addDays(t, 30))
-  const recent = useMemo(() => movements(d, sc).slice(-8).reverse(), [d, sc])
+  const { range } = useOutletContext<{ range: DateRange }>()
+  const [exOpen, setExOpen] = useState(false)
+  const [months, setMonths] = useState(6)
+  const today0 = today()
 
-  // chart series
-  const end = range.to < t ? range.to : t
-  const startMin = addDays(end, -29)
-  const start = range.from > startMin ? range.from : startMin
-  const series = useMemo(() => {
-    const out: { day: string; label: string; production: number; mining: number; sales: number; expenses: number }[] = []
-    for (let day = start; day <= end; day = addDays(day, 1)) {
-      const f = (a: any) => a.date === day && sc(a.unitId)
-      out.push({ day, label: day.slice(8) + '/' + day.slice(5, 7), production: round2(sum(d.production_entries.filter(f), x => x.totalOutput)), mining: round2(sum(d.mining_entries.filter(f), x => x.tons)),
-        sales: round2(sum(d.sales_invoices.filter(f), x => x.total)), expenses: round2(sum(d.expense_entries.filter(e => f(e) && !e.purchaseId), x => x.amount)) })
+  const dayVal = (day: string, kind: string) => {
+    const f = (a: any) => a.date === day && sc(a.unitId)
+    switch (kind) {
+      case 'sales': return sum(d.sales_invoices.filter(f), x => x.total)
+      case 'exp': return sum(d.expense_entries.filter(e => f(e) && !e.purchaseId), x => x.amount)
+      case 'mining': return sum(d.mining_entries.filter(f), x => x.tons)
+      case 'prod': return sum(d.production_entries.filter(f), x => x.totalOutput)
+      case 'trips': return sum(d.transport_entries.filter(f), x => x.trips)
+      default: return sum(d.diesel_entries.filter(f), x => x.litres)
+    }
+  }
+  const anyOn = (day: string) => ['sales', 'exp', 'mining', 'prod', 'trips', 'diesel'].some(k => dayVal(day, k) > 0)
+  let t = today0
+  for (let i = 0; i < 60 && !anyOn(t); i++) t = addDays(t, -1)
+  if (!anyOn(t)) t = today0
+  const kpis = [
+    { k: 'sales', label: "Today's Sales", icon: <IndianRupee size={24} />, fmt: (v: number) => lakh(v), bg: 'from-blue-50 to-blue-100 border-blue-200', ic: 'rounded-full bg-blue-600 p-2.5 text-white', lb: 'text-slate-700', sp: '#2563eb', go: '/sales' },
+    { k: 'exp', label: "Today's Expenses", icon: <Wallet size={26} />, fmt: (v: number) => lakh(v), bg: 'from-rose-50 to-rose-100 border-rose-200', ic: 'text-red-600', lb: 'text-red-600', sp: '#dc2626', go: '/expenses' },
+    { k: 'mining', label: "Today's Mining", icon: <Pickaxe size={26} />, fmt: (v: number) => `${Math.round(v).toLocaleString('en-IN')} MT`, bg: 'from-emerald-50 to-emerald-100 border-emerald-200', ic: 'text-emerald-600', lb: 'text-slate-700', sp: '#059669', go: '/mining' },
+    { k: 'prod', label: "Today's Production", icon: <Factory size={26} />, fmt: (v: number) => `${Math.round(v).toLocaleString('en-IN')} MT`, bg: 'from-violet-50 to-violet-100 border-violet-200', ic: 'text-violet-600', lb: 'text-slate-700', sp: '#7c3aed', go: '/plant' },
+    { k: 'trips', label: "Today's Trips", icon: <Truck size={26} />, fmt: (v: number) => String(v), bg: 'from-cyan-50 to-cyan-100 border-cyan-200', ic: 'text-cyan-600', lb: 'text-slate-700', sp: '#0891b2', go: '/vehicles' },
+    { k: 'diesel', label: 'Diesel Consumed', icon: <Fuel size={26} />, fmt: (v: number) => `${Math.round(v).toLocaleString('en-IN')} L`, bg: 'from-orange-50 to-orange-100 border-orange-200', ic: 'text-orange-500', lb: 'text-slate-700', sp: '#ea580c', go: '/diesel' },
+  ].map(c => {
+    const series = Array.from({ length: 7 }, (_, i) => dayVal(addDays(t, i - 6), c.k))
+    const now = series[6], prev = series[5]
+    return { ...c, now, pct: prev > 0 ? ((now - prev) / prev) * 100 : null, series }
+  })
+
+  const recv = sum(partyBalances(d, 'customer', sc).filter(x => x.balance > 0), x => x.balance)
+  const sup = sum(partyBalances(d, 'supplier', sc).filter(x => x.balance > 0), x => x.balance)
+  const con = sum(partyBalances(d, 'contractor', sc).filter(x => x.balance > 0), x => x.balance)
+  const stf = partyBalances(d, 'employee', sc).filter(x => x.balance > 0)
+  const cash = book(d, 'cash', sc).closing, bank = book(d, 'bank', sc).closing
+  const F = { fill: 'currentColor', fillOpacity: 0.9, strokeWidth: 1.4 }
+  const fin = [
+    { label: 'Customer Receivables', v: recv, icon: <Users size={24} {...F} />, c: 'bg-emerald-50 text-emerald-600', go: '/payments' },
+    { label: 'Supplier Payables', v: sup, icon: <Handshake size={24} {...F} fillOpacity={0.15} strokeWidth={2.2} />, c: 'bg-rose-50 text-red-600', go: '/payments' },
+    { label: 'Contractor Pending', v: con, icon: <HardHat size={24} {...F} fillOpacity={0.85} />, c: 'bg-blue-50 text-blue-600', go: '/payments' },
+    { label: 'Staff Salary Pending', v: sum(stf, x => x.balance), icon: <Users size={24} {...F} />, c: 'bg-orange-50 text-orange-500', go: '/staff' },
+    { label: 'Cash Balance', v: cash, icon: <Banknote size={24} {...F} fillOpacity={0.85} />, c: 'bg-emerald-50 text-emerald-700', go: '/accounting' },
+    { label: 'Bank Balance', v: bank, icon: <Landmark size={24} {...F} fillOpacity={0.85} />, c: 'bg-violet-50 text-violet-700', go: '/accounting' },
+  ]
+
+  const mUnits = d.manufacturing_units.filter(u => pg.unitIds.includes(u.id) && u.active !== false && u.type === 'manufacturing')
+  const unitCard = (u: typeof mUnits[number], i: number) => {
+    const one = (id?: string) => id === u.id
+    const f = (a: any) => one(a.unitId) && inRange(a.date, range)
+    const p = profitLoss(d, one, range)
+    const rows: [string, string, ReactNode][] = [
+      ['Mining', tonsFmt(Math.round(sum(d.mining_entries.filter(f), x => x.tons))), <Pickaxe size={15} className="text-blue-700" />],
+      ['Production', tonsFmt(Math.round(sum(d.production_entries.filter(f), x => x.totalOutput))), <Factory size={15} className="text-blue-700" />],
+      ['Sales', lakh(sum(d.sales_invoices.filter(f), x => x.total)), <IndianRupee size={15} className="text-blue-700" />],
+      ['Expenses', lakh(p.expenses), <Wallet size={15} className="text-orange-500" />],
+      ['Trips', String(sum(d.transport_entries.filter(f), x => x.trips)), <Truck size={15} className="text-blue-700" />],
+    ]
+    return (
+      <div key={u.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className={cx('flex items-center justify-between px-3 py-1.5 text-sm font-bold text-white', i % 2 === 0 ? 'bg-gradient-to-r from-blue-700 to-blue-500' : 'bg-gradient-to-r from-orange-600 to-orange-400')}>
+          <span className="truncate">{u.name} – {u.address.split(',')[0]}</span><span className="rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs">Active</span></div>
+        <div className="flex gap-2.5 p-2.5">
+          <img src={`${import.meta.env.BASE_URL}img/unit${i % 2 === 0 ? 1 : 2}.jpg`} alt="" className="hidden w-24 shrink-0 self-stretch rounded-lg object-cover sm:block" />
+          <div className="flex-1 space-y-0.5 text-[13px]">{rows.map(([l, v, ic]) => <div key={l} className="flex items-center gap-2"><span className="w-4">{ic}</span><span className="flex-1 text-slate-600">{l}</span><b className="whitespace-nowrap">{v}</b></div>)}</div>
+        </div>
+      </div>
+    )
+  }
+
+  const trend = useMemo(() => {
+    const out: { m: string; Mining: number; Production: number }[] = []
+    const now = new Date()
+    for (let i = months - 1; i >= 0; i--) {
+      const dt = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
+      const f = (a: any) => a.date.startsWith(key) && sc(a.unitId)
+      out.push({ m: dt.toLocaleString('en', { month: 'short' }), Mining: Math.round(sum(d.mining_entries.filter(f), x => x.tons)), Production: Math.round(sum(d.production_entries.filter(f), x => x.totalOutput)) })
     }
     return out
-  }, [d, start, end, sc])
-  const catData = [...groupSum(exps, e => e.category, e => e.amount)].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 8)
-  const q = (to: string, label: string, icon: any, m: any, tone = '') => pg.can(m) && pg.can(m, 'add') && (
-    <button key={to} onClick={() => (to === 'expense' ? setExOpen(true) : nav(to))} className="flex flex-col items-center gap-1.5 rounded-xl border border-stone-200 bg-white p-3 text-center text-[13px] font-semibold text-stone-700 shadow-sm transition hover:border-brand-400 hover:bg-amber-50 active:scale-95">
-      <span className={`rounded-lg p-2 ${tone || 'bg-amber-100 text-amber-700'}`}>{icon}</span>{label}</button>)
+  }, [d, months, sc])
+
+  const ps = pendingSales(d, sc), pp = pendingPurchases(d, sc)
+  const expiring = d.vehicles.filter(v => sc(v.unitId) && v.insuranceExpiry && v.insuranceExpiry <= addDays(today0, 30))
+  const diesel = dieselStats(d, sc)
+  const alerts: [ReactNode, string, string | number, string, string][] = [
+    [<Truck size={18} className="text-red-600" />, 'Supplier Payments Due', pp.length, pp.length ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700', '/payments'],
+    [<Users size={18} className="text-orange-500" />, 'Customer Outstanding Bills', ps.length, 'bg-amber-100 text-amber-800', '/payments'],
+    [<FileText size={18} className="text-blue-600" />, 'Staff Salaries Pending', stf.length, 'bg-slate-100 text-slate-700', '/staff'],
+    [<Wrench size={18} className="text-emerald-600" />, 'Vehicle Insurance Due', expiring.length, expiring.length ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700', '/vehicles'],
+    [<Info size={18} className="text-emerald-600" />, 'Diesel Stock Low (< 500L)', diesel.stock < 500 ? 'Yes' : 'No', diesel.stock < 500 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700', '/diesel'],
+  ]
+  const recent = useMemo(() => {
+    const r: { date: string; text: string; amount: number; status: string; at: string }[] = []
+    for (const i of d.sales_invoices.filter(i => sc(i.unitId))) r.push({ date: i.date, text: 'Customer Invoice', amount: i.total, status: statusOf(salePaid(d, i), i.total), at: i.createdAt || i.date })
+    for (const i of d.purchase_invoices.filter(i => sc(i.unitId))) r.push({ date: i.date, text: i.category === 'Diesel' ? 'Diesel Purchase' : 'Supplier Bill', amount: i.total, status: statusOf(purchasePaid(d, i), i.total), at: i.createdAt || i.date })
+    for (const e of d.expense_entries.filter(e => sc(e.unitId))) r.push({ date: e.date, text: e.category, amount: e.amount, status: 'Paid', at: e.createdAt || e.date })
+    for (const s of d.salary_entries.filter(s => sc(s.unitId) && s.type === 'payment')) r.push({ date: s.date, text: 'Staff Payment', amount: s.amount, status: 'Paid', at: s.createdAt || s.date })
+    return r.sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at)).slice(0, 4)
+  }, [d, sc])
+  const stTone = (s: string) => (s === 'Paid' ? 'bg-emerald-100 text-emerald-700' : s === 'Partly Paid' ? 'bg-violet-100 text-violet-700' : 'bg-amber-100 text-amber-800')
+
+  const thisM = makeRange('month')
+  const prevStart = (() => { const x = new Date(); x.setMonth(x.getMonth() - 1, 1); return x })()
+  const prevKey = `${prevStart.getFullYear()}-${String(prevStart.getMonth() + 1).padStart(2, '0')}`
+  const pNow = profitLoss(d, sc, thisM).profit
+  const pPrev = profitLoss(d, sc, { key: 'custom', from: `${prevKey}-01`, to: `${prevKey}-31` }).profit
+  const pPct = pPrev > 0 ? ((pNow - pPrev) / pPrev) * 100 : null
+
+  const quick: [string, ReactNode, string, string, ModuleKeyT][] = [
+    ['Add Expense', <Wallet size={18} />, 'expense', 'from-blue-600 to-blue-500', 'expenses'],
+    ['Create Invoice', <FileText size={22} />, '/sales?new=1', 'from-emerald-600 to-emerald-500', 'sales'],
+    ['Mining Entry', <Pickaxe size={22} />, '/mining?add=1', 'from-violet-600 to-violet-500', 'mining'],
+    ['Production Entry', <Factory size={22} />, '/plant?add=1', 'from-orange-600 to-orange-400', 'plant'],
+    ['Add Trip', <Truck size={22} />, '/vehicles?add=1', 'from-cyan-600 to-cyan-500', 'vehicles'],
+    ['Record Payment', <Coins size={22} />, '/payments', 'from-slate-700 to-slate-600', 'payments'],
+  ]
 
   return (
-    <>
-      <PageHeader title="Business Dashboard" subtitle={`Showing: ${pg.scopeUnitIds.length === pg.units.length ? 'All Units Together' : pg.scopeUnitIds.map(id => d.manufacturing_units.find(u => u.id === id)?.name).join(', ')}`} />
-      <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-        {q('expense', 'Add Expense', <Wallet size={20} />, 'expenses')}
-        {q('/mining?add=1', 'Mining Entry', <Pickaxe size={20} />, 'mining', 'bg-stone-200 text-stone-700')}
-        {q('/plant?add=1', 'Production', <Factory size={20} />, 'plant', 'bg-sky-100 text-sky-700')}
-        {q('/vehicles?add=1', 'Add Trip', <Truck size={20} />, 'vehicles', 'bg-emerald-100 text-emerald-700')}
-        {q('/diesel?add=1', 'Give Diesel', <Fuel size={20} />, 'diesel', 'bg-red-100 text-red-700')}
-        {q('/sales?new=1', 'Sales Bill', <FileText size={20} />, 'sales')}
-        {q('/purchases?new=1', 'Supplier Bill', <Receipt size={20} />, 'purchases', 'bg-stone-200 text-stone-700')}
+    <div className="flex min-h-full flex-col gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
+        {kpis.map(c => (
+          <button key={c.k} onClick={() => nav(c.go)} className={cx('rounded-2xl border bg-gradient-to-br px-3 py-2 text-left shadow-sm transition hover:shadow-md', c.bg)}>
+            <div className="flex items-center gap-3"><span className={cx('shrink-0', c.ic)}>{c.icon}</span><div className="min-w-0"><p className="truncate text-xl font-extrabold leading-tight text-slate-900">{c.fmt(c.now)}</p><p className={cx('text-xs font-medium leading-tight', c.lb)}>{c.label}</p></div></div>
+            <div className="mt-1 flex items-end justify-between"><span className={cx('flex items-center gap-0.5 text-sm font-bold', c.pct === null ? 'text-slate-400' : c.pct >= 0 ? 'text-emerald-600' : 'text-red-600')}>{c.pct === null ? '—' : <>{c.pct >= 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}{Math.abs(Math.round(c.pct))}%</>}</span><Spark data={c.series} color={c.sp} /></div>
+          </button>
+        ))}
       </div>
-      <div className="mb-4"><RangeFilter value={range} onChange={setRange} /></div>
 
-      {(overdueC.length > 0 || dueS.length > 0 || expiring.length > 0 || diesel.stock < 300) && (
-        <div className="mb-4 space-y-1.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          {overdueC.length > 0 && <p className="flex items-center gap-2"><AlertTriangle size={16} /><b>{overdueC.length} customer bill(s)</b> are overdue — {money(sum(overdueC, x => x.pending))} to collect. <button className="font-bold underline" onClick={() => nav('/payments')}>See reminders</button></p>}
-          {dueS.length > 0 && <p className="flex items-center gap-2"><AlertTriangle size={16} /><b>{dueS.length} supplier bill(s)</b> are due now / overdue — {money(sum(dueS, x => x.pending))} to pay.</p>}
-          {diesel.stock < 300 && <p className="flex items-center gap-2"><AlertTriangle size={16} />Diesel stock is low: <b>{round2(diesel.stock)} L</b>.</p>}
-          {expiring.length > 0 && <p className="flex items-center gap-2"><AlertTriangle size={16} />Insurance expiring within 30 days: {expiring.map(v => v.regNo).join(', ')}</p>}
+
+      <div className="grid gap-2.5 xl:grid-cols-[42fr_58fr]">
+        <Section icon={<ChartNoAxesColumn size={20} strokeWidth={3} />} title="Financial Overview" action={<button onClick={() => nav('/accounting')} className="whitespace-nowrap text-[13px] font-bold text-sky-300 hover:text-white">View Details →</button>}>
+          <div className="grid flex-1 grid-cols-3 content-center px-1 py-1 sm:grid-cols-6">
+            {fin.map((f, n) => (
+              <button key={f.label} onClick={() => nav(f.go)} className="relative flex flex-col items-center gap-1.5 px-1 pb-3 pt-2 text-center transition hover:bg-slate-50/70">
+                {n < fin.length - 1 && <span className="absolute right-0 top-3 hidden h-[78%] w-px bg-slate-200 sm:block" />}
+                <span className={cx('flex h-11 w-11 items-center justify-center rounded-full', f.c)}>{f.icon}</span>
+                <b className="whitespace-nowrap text-[15px] font-extrabold text-slate-900">{lakh(f.v).replace('₹', '₹ ')}</b>
+                <span className="min-h-8 text-[11.5px] font-medium leading-tight text-slate-700">{f.label}</span>
+                <span className="absolute inset-x-2 bottom-0 h-px rounded-full shadow-[0_2px_5px_rgba(15,31,71,.18)]" />
+              </button>
+            ))}
+          </div>
+        </Section>
+        <Section icon={<Building2 size={18} />} title="Manufacturing Units Summary" >
+          <div className="grid gap-2.5 p-2.5 md:grid-cols-2">{mUnits.map(unitCard)}</div>
+        </Section>
+      </div>
+
+      <div className="grid flex-1 gap-2.5 xl:grid-cols-[38fr_29fr_33fr]">
+        <Section icon={<BarChart3 size={18} />} title="Production Trend" action={<div className="flex rounded-lg bg-white/10 p-0.5 text-xs font-bold">{[3, 6, 12].map(m => <button key={m} onClick={() => setMonths(m)} className={cx('rounded-md px-2.5 py-1', months === m ? 'bg-blue-500' : 'text-blue-100')}>{m === 12 ? '1Y' : `${m}M`}</button>)}</div>}>
+          <div className="min-h-32 flex-1 p-1"><ResponsiveContainer width="100%" height="100%"><BarChart data={trend} margin={{ left: 0, right: 8 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="m" tick={{ fontSize: 12 }} /><YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(v))} width={40} axisLine={false} tickLine={false} /><Tooltip /><Legend /><Bar dataKey="Mining" fill="#2563eb" radius={[4, 4, 0, 0]} /><Bar dataKey="Production" fill="#f97316" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
+        </Section>
+        <Section icon={<Bell size={18} />} title="Pending Payments & Alerts" action={<button onClick={() => nav('/payments')} className="whitespace-nowrap text-xs font-semibold text-sky-200 hover:text-white">View All →</button>}>
+          <div className="flex flex-1 flex-col divide-y divide-slate-100">{alerts.map(([ic, label, n, tone, go]) => <button key={label} onClick={() => nav(go)} className="flex w-full flex-1 items-center gap-2.5 px-3 py-1 text-left hover:bg-slate-50"><span>{ic}</span><span className="flex-1 text-[13px] font-semibold leading-tight">{label}</span><span className={cx('min-w-9 rounded-full px-2.5 text-center text-[13px] font-bold', tone)}>{n}</span></button>)}</div>
+        </Section>
+        <Section icon={<Clock size={18} />} title="Recent Transactions" action={<button onClick={() => nav('/accounting')} className="whitespace-nowrap text-xs font-semibold text-sky-200 hover:text-white">View All →</button>}>
+          <div className="flex-1 overflow-hidden"><table className="h-full w-full text-xs"><thead><tr className="text-left text-xs text-slate-500"><th className="px-2 py-2">Date</th><th className="px-2 py-2">Particulars</th><th className="px-2 py-2 text-right">Amount</th><th className="px-2 py-2">Status</th></tr></thead>
+            <tbody className="divide-y divide-slate-100">{recent.map((r, i) => <tr key={i}><td className="whitespace-nowrap px-2 py-1.5">{shortDate(r.date)}</td><td className="whitespace-nowrap px-2 py-1.5">{r.text}</td><td className="whitespace-nowrap px-2 py-1.5 text-right font-semibold">{money(Math.round(r.amount))}</td><td className="px-2 py-1.5"><span className={cx('rounded-full px-2 py-0.5 text-[11px] font-bold', stTone(r.status))}>{r.status === 'Partly Paid' ? 'Partial' : r.status}</span></td></tr>)}
+              {recent.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-500">No transactions yet</td></tr>}</tbody></table></div>
+        </Section>
+      </div>
+
+      <div className="grid gap-2.5 xl:grid-cols-[75fr_25fr]">
+        <Section icon={<Zap size={18} />} title="Quick Actions" >
+          <div className="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {quick.filter(([, , , , m]) => pg.can(m, 'add') || m === 'payments' && pg.can('payments')).map(([label, ic, to, grad]) => (
+              <button key={label} onClick={() => (to === 'expense' ? setExOpen(true) : nav(to))} className={cx('flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-gradient-to-b px-2 py-2 text-[13px] font-bold text-white shadow-md transition hover:brightness-110 active:scale-95', grad)}>{ic}{label}</button>
+            ))}
+          </div>
+        </Section>
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b2a5b] to-[#123a78] p-3 text-white shadow-lg">
+          <div className="relative flex items-center gap-4"><LineChart size={44} className="shrink-0 text-white" />
+            <div><p className="text-base font-extrabold">{pNow >= 0 ? 'Business is on track!' : 'Costs are higher than income'}</p><p className="text-sm text-blue-100">Total Profit (This Month)</p>
+              <p className={cx('text-xl font-extrabold', pNow >= 0 ? 'text-emerald-400' : 'text-red-300')}>{lakh(pNow)} {pPct !== null && <span className="text-base">{pPct >= 0 ? '↑' : '↓'} {Math.abs(Math.round(pPct))}%</span>}</p></div></div>
         </div>
-      )}
-
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total Production" value={tonsFmt(sum(prod, p => p.totalOutput))} sub={`Today: ${tonsFmt(sum(T(d.production_entries), p => p.totalOutput))}`} icon={<Factory size={20} />} />
-        <StatCard label="Total Sales" value={money(sum(sales, s => s.total))} sub={`Today: ${money(sum(T(d.sales_invoices), s => s.total))}`} icon={<IndianRupee size={20} />} tone="green" />
-        <StatCard label="Total Expenses" value={money(sum(exps, e => e.amount))} sub={`Today: ${money(sum(T(d.expense_entries).filter(e => !e.purchaseId), e => e.amount))}`} icon={<Wallet size={20} />} tone="red" />
-        <StatCard label="Pending Payments" value={money(recv + payable)} sub="Receivable + Payable" icon={<Banknote size={20} />} tone="amber" onClick={() => nav('/payments')} />
-        <StatCard label="Receivables (to get)" value={money(recv)} sub={`${ps.length} open bills`} icon={<ArrowDownLeft size={20} />} tone="green" onClick={() => nav('/payments')} />
-        <StatCard label="Payables (to give)" value={money(payable)} sub="Suppliers, contractors, staff" icon={<ArrowUpRight size={20} />} tone="red" onClick={() => nav('/payments')} />
-        <StatCard label="Diesel" value={`${round2(sum(dieselIss, e => e.litres))} L`} sub={`${money(sum(dieselIss, e => e.litres) * diesel.avgRate)} · Stock ${round2(diesel.stock)} L`} icon={<Fuel size={20} />} tone="blue" />
-        <StatCard label="Staff Expenses" value={money(staffExp)} sub="Salary, advances, allowances" icon={<Users size={20} />} tone="stone" />
-      </div>
-
-      <div className="mb-4 grid gap-3 lg:grid-cols-3">
-        <Card title="Mining Operations"><div className="grid grid-cols-2 gap-3 p-4 text-sm"><div><p className="text-stone-500">Excavated</p><p className="text-lg font-bold">{tonsFmt(sum(mining, m => m.tons))}</p></div><div><p className="text-stone-500">Contractor cost</p><p className="text-lg font-bold">{money(sum(mining, m => m.amount))}</p></div><div><p className="text-stone-500">Today</p><p className="font-semibold">{tonsFmt(sum(T(d.mining_entries), m => m.tons))}</p></div><div><p className="text-stone-500">Entries</p><p className="font-semibold">{mining.length}</p></div></div></Card>
-        <Card title="Plant Production"><div className="grid grid-cols-2 gap-3 p-4 text-sm"><div><p className="text-stone-500">Raw received</p><p className="text-lg font-bold">{tonsFmt(sum(prod, p => p.rawTons))}</p></div><div><p className="text-stone-500">Finished output</p><p className="text-lg font-bold">{tonsFmt(sum(prod, p => p.totalOutput))}</p></div><div><p className="text-stone-500">Yield</p><p className="font-semibold">{sum(prod, p => p.rawTons) ? `${round2((sum(prod, p => p.totalOutput) / sum(prod, p => p.rawTons)) * 100)}%` : '—'}</p></div><div><p className="text-stone-500">Today</p><p className="font-semibold">{tonsFmt(sum(T(d.production_entries), p => p.totalOutput))}</p></div></div></Card>
-        <Card title="Truck Operations"><div className="grid grid-cols-2 gap-3 p-4 text-sm"><div><p className="text-stone-500">Trips</p><p className="text-lg font-bold">{sum(trips, x => x.trips)}</p></div><div><p className="text-stone-500">Material moved</p><p className="text-lg font-bold">{tonsFmt(sum(trips, x => x.tons * x.trips))}</p></div><div><p className="text-stone-500">Carting income</p><p className="font-semibold">{money(sum(trips.filter(x => x.kind === 'carting'), x => x.amount))}</p></div><div><p className="text-stone-500">Active vehicles</p><p className="font-semibold">{new Set(trips.map(x => x.vehicleId)).size}</p></div></div></Card>
-      </div>
-
-      <div className="mb-4 grid gap-3 lg:grid-cols-3">
-        <Card title="Production & Mining (tons per day)" className="lg:col-span-2"><div className="h-64 p-3"><ResponsiveContainer><BarChart data={series} margin={{ left: -10 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis tick={{ fontSize: 11 }} /><Tooltip /><Legend /><Bar dataKey="mining" name="Mining (T)" fill="#78716c" radius={[3, 3, 0, 0]} /><Bar dataKey="production" name="Production (T)" fill="#d97706" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div></Card>
-        <Card title="Expenses by Category"><div className="h-64 p-3">{catData.length === 0 ? <p className="pt-20 text-center text-stone-500">No expenses in this period</p> : <ResponsiveContainer><PieChart><Pie data={catData} dataKey="value" nameKey="name" innerRadius={42} outerRadius={80} paddingAngle={2}>{catData.map((_, i) => <Cell key={i} fill={PIE[i % PIE.length]} />)}</Pie><Tooltip formatter={(v: any) => money(Number(v))} /></PieChart></ResponsiveContainer>}</div></Card>
-      </div>
-      <Card title="Sales vs Expenses (₹ per day)" className="mb-4"><div className="h-60 p-3"><ResponsiveContainer><AreaChart data={series} margin={{ left: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis tick={{ fontSize: 11 }} tickFormatter={v => (v >= 1000 ? `${v / 1000}k` : v)} /><Tooltip formatter={(v: any) => money(Number(v))} /><Legend /><Area dataKey="sales" name="Sales" stroke="#047857" fill="#34d399" fillOpacity={0.3} /><Area dataKey="expenses" name="Expenses" stroke="#b91c1c" fill="#f87171" fillOpacity={0.25} /></AreaChart></ResponsiveContainer></div></Card>
-
-      <div className="grid gap-3 lg:grid-cols-3">
-        <Card title="Recent Transactions" action={<button className="text-sm font-semibold text-brand-700" onClick={() => nav('/accounting')}>View all</button>}>
-          {recent.length === 0 ? <p className="p-5 text-center text-sm text-stone-500">No transactions yet.</p> : <div className="divide-y divide-stone-100">{recent.map(m => <div key={m.id} className="flex items-center gap-3 px-4 py-2.5 text-sm"><div className="min-w-0 flex-1"><p className="truncate">{m.desc}</p><p className="text-xs text-stone-500">{fmtDate(m.date)} · {m.mode}</p></div><b className={m.dir === 'in' ? 'text-emerald-700' : 'text-red-600'}>{m.dir === 'in' ? '+' : '-'}{money(m.amount)}</b></div>)}</div>}
-        </Card>
-        <Card title="Pending Supplier Payments" action={<button className="text-sm font-semibold text-brand-700" onClick={() => nav('/payments')}>View all</button>}>
-          {pp.length === 0 ? <p className="p-5 text-center text-sm text-stone-500">All supplier bills are paid.</p> : <div className="divide-y divide-stone-100">{pp.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 6).map(p => <div key={p.id} className="flex items-center gap-3 px-4 py-2.5 text-sm"><div className="min-w-0 flex-1"><p className="truncate font-medium">{p.party}</p><p className="text-xs text-stone-500">Bill {p.invoiceNo} · {p.overdueDays > 0 ? <span className="font-semibold text-red-600">{p.overdueDays} days overdue</span> : `due ${fmtDate(p.dueDate)}`}</p></div><b>{money(p.pending)}</b></div>)}</div>}
-        </Card>
-        <Card title="Pending Customer Payments" action={<button className="text-sm font-semibold text-brand-700" onClick={() => nav('/payments')}>View all</button>}>
-          {ps.length === 0 ? <p className="p-5 text-center text-sm text-stone-500">All customer bills are received.</p> : <div className="divide-y divide-stone-100">{ps.sort((a, b) => b.overdueDays - a.overdueDays).slice(0, 6).map(p => <div key={p.id} className="flex items-center gap-3 px-4 py-2.5 text-sm"><div className="min-w-0 flex-1"><p className="truncate font-medium">{p.party}</p><p className="text-xs text-stone-500">Bill {p.invoiceNo} · {p.overdueDays > 0 ? <span className="font-semibold text-red-600">{p.overdueDays} days overdue</span> : `due ${fmtDate(p.dueDate)}`}</p></div><b>{money(p.pending)}</b></div>)}</div>}
-        </Card>
       </div>
       <ExpenseFormModal pg={pg} open={exOpen} onClose={() => setExOpen(false)} />
-    </>
+    </div>
   )
 }
-void Badge; void Button; void Plus; void Route
+type ModuleKeyT = import('../types').ModuleKey
+void Plus; void Receipt; void Droplets; void PackageCheck

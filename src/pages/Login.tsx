@@ -29,14 +29,14 @@ export default function Login() {
     if (r) setErr(r)
   }
   return (
-    <div className="flex min-h-full items-center justify-center bg-gradient-to-br from-stone-900 via-stone-800 to-amber-900 p-4">
+    <div className="flex min-h-full items-center justify-center bg-gradient-to-br from-stone-900 via-slate-800 to-blue-900 p-4">
       <div className="pop grid w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-2">
-        <div className="hidden flex-col items-center justify-center bg-gradient-to-br from-stone-800 to-amber-700 p-10 text-center text-white md:flex">
+        <div className="hidden flex-col items-center justify-center bg-gradient-to-br from-slate-900 to-blue-700 p-10 text-center text-white md:flex">
           <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-white/15 ring-2 ring-white/40"><Pickaxe size={42} /></div>
           <h1 className="text-3xl font-extrabold">{s?.companyName || 'Patidar Stone Manufacturing'}</h1>
-          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.3em] text-amber-200">Secure Access</p>
+          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.3em] text-blue-200">Secure Access</p>
           <div className="my-5 h-1 w-32 rounded bg-white/70" />
-          <p className="max-w-xs text-amber-50/90">Mining, crushing plant, trucks, sales and accounts — all in one place.</p>
+          <p className="max-w-xs text-blue-50/90">Mining, crushing plant, trucks, sales and accounts — all in one place.</p>
         </div>
         <form onSubmit={go} className="p-6 sm:p-9">
           <h2 className="text-3xl font-extrabold text-stone-900">Sign in</h2>
