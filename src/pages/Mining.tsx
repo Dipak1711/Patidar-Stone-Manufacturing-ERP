@@ -103,7 +103,7 @@ export default function Mining() {
             { name: 'rate', label: 'Production Rate', type: 'number', prefix: '₹', suffix: '/ton', allowZero: true },
             { name: 'drillingRate', label: 'Drilling Rate', type: 'number', prefix: '₹', suffix: '/ton', allowZero: true },
             { name: 'blastingRate', label: 'Blasting Rate', type: 'number', prefix: '₹', suffix: '/ton', allowZero: true },
-            { name: 'openingBalance', label: 'Old pending amount (we owe)', type: 'number', prefix: '₹', allowZero: true, help: 'Only if there was some payment pending before using this software.' },
+            { name: 'openingBalance', label: 'Old pending amount (we owe)', type: 'number', prefix: '₹', allowZero: true },
           ],
           cols: () => [
             { key: 'name', label: 'Name', render: r => <b>{r.name}</b> }, { key: 'phone', label: 'Mobile' }, { key: 'work', label: 'Work' },

@@ -66,7 +66,7 @@ export function SalaryModal({ pg, open, onClose, employeeId }: { pg: PageCtx; op
             <div>Previous pending after old advances & payments: <b>{money(n(v.prevBalance))}</b> <span className="text-xs">(advances already given this month: {money(n(v.advances))} — already deducted)</span></div>
             <div className="text-base">Net payable: <b className="text-lg">{money(n(v.net))}</b></div>
           </div>) },
-        { name: 'payNow', label: 'Pay now', type: 'number', allowZero: true, prefix: '₹', show: v => !!emp(v), help: 'Type less than the payable amount for a part payment; the rest stays pending.' },
+        { name: 'payNow', label: 'Pay now', type: 'number', allowZero: true, prefix: '₹', show: v => !!emp(v) },
         { name: 'mode', label: 'Paid by', type: 'select', options: MODES, show: v => !!emp(v) },
       ]}
       validate={v => (n(v.payNow) > n(v.net) + 0.5 ? `Pay amount is more than payable (${money(v.net)}). Use "Give Advance" for advance payments.` : null)}
@@ -128,16 +128,15 @@ export default function Staff() {
           fields: p => [
             { name: 'name', label: 'Employee name', required: true, span: 2 }, { name: 'phone', label: 'Mobile', type: 'tel' },
             { name: 'unitId', label: 'Unit', type: 'select', required: true, options: p.unitOpts },
-            { name: 'department', label: 'Department', type: 'select', listKey: 'departments', options: listOpts(p.d, 'departments') }, { name: 'designation', label: 'Designation / Work', placeholder: 'Driver, Operator, Helper...' },
+            { name: 'designation', label: 'Designation / Work', placeholder: 'Driver, Operator, Helper...' },
             { name: 'payType', label: 'How is he/she paid?', type: 'select', required: true, options: Object.entries(PAY_LABEL).map(([value, label]) => ({ value, label })) },
             { name: 'rate', label: 'Rate', type: 'number', allowZero: true, prefix: '₹', help: 'Monthly salary, or rate per ton, or per day. Not needed for Custom.' },
-            { name: 'joinDate', label: 'Joining date', type: 'date' },
             { name: 'openingBalance', label: 'Old pending salary (we owe)', type: 'number', allowZero: true, prefix: '₹' },
             { name: 'active', label: 'Working now?', type: 'select', options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No (left)' }] },
           ],
           prepare: v => ({ ...v, active: v.active === true || v.active === 'true' }),
           cols: () => [
-            { key: 'name', label: 'Name', render: r => <b>{r.name}</b> }, { key: 'desig', label: 'Work', value: r => `${r.designation} (${r.department})` }, { key: 'unit', label: 'Unit', value: r => unitName(d, r.unitId) },
+            { key: 'name', label: 'Name', render: r => <b>{r.name}</b> }, { key: 'desig', label: 'Work', value: r => r.designation }, { key: 'unit', label: 'Unit', value: r => unitName(d, r.unitId) },
             { key: 'pay', label: 'Payment Type', value: r => PAY_LABEL[r.payType], render: r => <Badge tone="blue">{PAY_LABEL[r.payType]}</Badge> },
             { key: 'rate', label: 'Rate', align: 'right', value: r => r.rate, render: r => (r.payType === 'custom' ? '—' : `₹${r.rate}${r.payType === 'perTon' ? '/ton' : r.payType === 'daily' ? '/day' : '/month'}`) },
             { key: 'bal', label: 'Pending Salary', align: 'right', value: r => partyBalance(d, 'employee', r.id), render: r => { const b = partyBalance(d, 'employee', r.id); return <b className={b > 0 ? 'text-red-600' : 'text-emerald-600'}>{money(b)}</b> } },

@@ -32,11 +32,11 @@ export default function Units() {
         validate: (p, v, ed) => (p.d.manufacturing_units.some(u => u.id !== ed?.id && u.invoicePrefix.toLowerCase() === String(v.invoicePrefix).toLowerCase()) ? 'Another unit already uses this bill prefix' : null),
         fields: () => [
           { name: 'name', label: 'Unit name', required: true, span: 2 }, { name: 'type', label: 'Type', type: 'select', options: [{ value: 'manufacturing', label: 'Manufacturing Unit' }, { value: 'transport', label: 'Transport & Carting' }] },
-          { name: 'invoicePrefix', label: 'Bill number prefix', required: true, placeholder: 'e.g. U1', help: 'Bills will look like U1/2026-27/0001' },
-          { name: 'address', label: 'Address', span: 2 }, { name: 'phone', label: 'Contact number', type: 'tel' }, { name: 'manager', label: 'Unit manager' }, { name: 'gstin', label: 'GST number (optional)' },
+          { name: 'invoicePrefix', label: 'Bill number prefix', required: true, placeholder: 'e.g. U1' },
+          { name: 'address', label: 'Address', span: 2 }, { name: 'phone', label: 'Contact number', type: 'tel' }, { name: 'gstin', label: 'GST number (optional)' },
           { name: 'active', label: 'Active?', type: 'select', options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] },
         ],
-        cols: () => [{ key: 'name', label: 'Unit', render: u => <b>{u.name}</b> }, { key: 'type', label: 'Type', value: u => (u.type === 'transport' ? 'Transport & Carting' : 'Manufacturing') }, { key: 'address', label: 'Address' }, { key: 'phone', label: 'Contact' }, { key: 'manager', label: 'Manager' }, { key: 'invoicePrefix', label: 'Bill Prefix' }],
+        cols: () => [{ key: 'name', label: 'Unit', render: u => <b>{u.name}</b> }, { key: 'type', label: 'Type', value: u => (u.type === 'transport' ? 'Transport & Carting' : 'Manufacturing') }, { key: 'address', label: 'Address' }, { key: 'phone', label: 'Contact' }, { key: 'invoicePrefix', label: 'Bill Prefix' }],
       }} />
     </>
   )

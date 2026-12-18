@@ -77,8 +77,8 @@ export default function Plant() {
           collection: 'product_master', singular: 'Product', scoped: false, nameOf: (r: Product) => r.name, uses: [['sales_invoices', 'productId', 'bills']],
           defaults: () => ({ name: '', rate: 0, hsn: '2517', gst: 5 }),
           fields: () => [{ name: 'name', label: 'Product name', required: true, span: 2, placeholder: 'e.g. 20 mm Aggregate' }, { name: 'rate', label: 'Selling rate', type: 'number', prefix: '₹', suffix: '/ton', required: true },
-            { name: 'gst', label: 'GST %', type: 'select', options: [0, 5, 12, 18].map(x => ({ value: String(x), label: `${x}%` })) }, { name: 'hsn', label: 'HSN code' }],
-          cols: () => [{ key: 'name', label: 'Product', render: r => <b>{r.name}</b> }, { key: 'rate', label: 'Rate / Ton', align: 'right', render: r => money(r.rate) }, { key: 'gst', label: 'GST', align: 'right', render: r => `${r.gst}%` }, { key: 'hsn', label: 'HSN' }],
+            { name: 'gst', label: 'GST %', type: 'select', options: [0, 5, 12, 18].map(x => ({ value: String(x), label: `${x}%` })) }],
+          cols: () => [{ key: 'name', label: 'Product', render: r => <b>{r.name}</b> }, { key: 'rate', label: 'Rate / Ton', align: 'right', render: r => money(r.rate) }, { key: 'gst', label: 'GST', align: 'right', render: r => `${r.gst}%` }],
         }} />
       )}
       <FormModal open={open} onClose={() => setOpen(false)} title={editing ? 'Edit Production' : 'Add Plant Production'} initial={initial} wide
@@ -92,7 +92,6 @@ export default function Plant() {
           { name: 'info', label: '', type: 'info', info: v => <>Total finished output: <b className="text-lg">{tonsFmt(n(v.totalOutput))}</b>{n(v.rawTons) > 0 && <> · Yield {round2((n(v.totalOutput) / n(v.rawTons)) * 100)}%</>}</> },
           { name: 'date', label: 'Date', type: 'date', required: true }, { name: 'unitId', label: 'Unit', type: 'select', required: true, options: pg.unitOpts },
           { name: 'operatorId', label: 'Operator', type: 'select', quickAdd: qaEmployee(d, 'Plant'), options: v => d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name, sub: e.designation })) },
-          { name: 'remarks', label: 'Remarks (optional)', type: 'textarea' },
         ]}
         onSubmit={v => {
           const row = { ...v, outputs: v.outputs.filter((o: any) => o.productId && o.qty > 0), operatorId: v.operatorId || undefined }

@@ -21,14 +21,14 @@ export function SalesFormModal({ pg, open, onClose, editing, quick }: { pg: Page
   const d = pg.d
   const mk = () => {
     const unitId = pg.defaultUnit
-    return { customerId: '', unitId, date: today(), invoiceNo: nextInvoiceNo(d, unitId, today()), _auto: true, dueDate: addDays(today(), 15), billType: 'tax', mode: quick ? 'quick' : 'detailed',
+    return { customerId: '', unitId, date: today(), invoiceNo: nextInvoiceNo(d, unitId, today()), _auto: true, dueDate: addDays(today(), 15), billType: 'tax', mode: 'detailed',
       description: 'Aggregate material as per bill', quickAmount: 0, lines: [{ productId: '', qty: '', rate: '', amount: 0 }], discount: 0, royalty: 0, gstPercent: 5, subtotal: 0, gstAmount: 0, total: 0, vehicleNo: '', remarks: '', attachmentId: '', paidNow: 0, payMode: 'Bank' }
   }
   const initial = editing
     ? { ...editing, mode: editing.quick ? 'quick' : 'detailed', description: editing.lines[0]?.description || '', quickAmount: editing.quick ? editing.subtotal : 0, lines: editing.quick ? [{ productId: '', qty: '', rate: '', amount: 0 }] : editing.lines, paidNow: 0, payMode: 'Bank', _auto: false }
     : mk()
   return (
-    <FormModal open={open} onClose={onClose} wide title={editing ? 'Edit Sales Bill' : quick ? 'Quick Bill Entry' : 'Create Sales Bill'} initial={initial}
+    <FormModal open={open} onClose={onClose} wide title={editing ? 'Edit Sales Bill' : 'Create Sales Bill'} initial={initial}
       derive={(v, ch) => {
         const o: any = {}
         if (ch === 'customerId' || ch === 'date') { const c = d.customers.find(x => x.id === v.customerId); o.dueDate = addDays(v.date || today(), c?.creditDays ?? 15); if (ch === 'customerId' && c?.unitId && !editing) { o.unitId = c.unitId } }
@@ -51,8 +51,8 @@ export function SalesFormModal({ pg, open, onClose, editing, quick }: { pg: Page
       }}
       fields={[
         { name: 'customerId', label: 'Customer', type: 'select', required: true, span: 2, quickAdd: qaCustomer(d), options: v => pg.partyOpts(d.customers.filter(c => !c.unitId || c.unitId === v.unitId || pg.inScope(c.unitId)), false) },
-        { name: 'mode', label: 'How do you want to enter?', type: 'select', span: 2, options: [{ value: 'quick', label: 'Quick — only bill number and amount' }, { value: 'detailed', label: 'Detailed — select products, quantity and rate' }] },
-        { name: 'invoiceNo', label: 'Bill number', required: true, help: 'Auto number. You can type your own bill number.' }, { name: 'date', label: 'Bill date', type: 'date', required: true },
+        { name: 'mode', label: 'How do you want to enter?', type: 'select', span: 2, show: () => false, options: [{ value: 'quick', label: 'Quick — only bill number and amount' }, { value: 'detailed', label: 'Detailed — select products, quantity and rate' }] },
+        { name: 'invoiceNo', label: 'Bill number', required: true }, { name: 'date', label: 'Bill date', type: 'date', required: true },
         { name: 'description', label: 'Bill description', show: v => v.mode === 'quick', span: 2 },
         { name: 'quickAmount', label: 'Bill amount (before GST)', type: 'number', required: true, prefix: '₹', show: v => v.mode === 'quick' },
         { name: 'lines', label: 'Products', type: 'lines', show: v => v.mode === 'detailed', addLabel: 'Add another product', newLine: () => ({ productId: '', qty: '', rate: '', amount: 0 }),
@@ -63,7 +63,7 @@ export function SalesFormModal({ pg, open, onClose, editing, quick }: { pg: Page
         { name: 'discount', label: 'Discount', type: 'number', allowZero: true, prefix: '₹' }, { name: 'royalty', label: 'Royalty / other charges', type: 'number', allowZero: true, prefix: '₹', show: v => v.mode === 'detailed' },
         { name: 'info', label: '', type: 'info', info: v => <div>Amount {money(n(v.subtotal))}{n(v.discount) > 0 && <> − Discount {money(n(v.discount))}</>}{n(v.royalty) > 0 && <> + Royalty {money(n(v.royalty))}</>}{n(v.gstAmount) > 0 && <> + GST {money(n(v.gstAmount))}</>}<br />Bill total: <b className="text-lg">{money(n(v.total))}</b> · Due on {fmtDate(v.dueDate)}</div> },
         { name: 'unitId', label: 'Unit', type: 'select', required: true, options: pg.unitOpts }, { name: 'vehicleNo', label: 'Vehicle number (optional)' },
-        { name: 'paidNow', label: 'Received now (if any)', type: 'number', allowZero: true, prefix: '₹', show: () => !editing, help: 'Leave 0 if the customer has not paid yet.' },
+        { name: 'paidNow', label: 'Received now (if any)', type: 'number', allowZero: true, prefix: '₹', show: () => !editing },
         { name: 'payMode', label: 'Received by', type: 'select', show: v => !editing && n(v.paidNow) > 0, options: ['Cash', 'Bank', 'UPI'].map(x => ({ value: x, label: x })) },
         { name: 'attachmentId', label: 'Attach bill copy (optional)', type: 'file' },
       ]}
@@ -137,13 +137,12 @@ export default function Sales() {
           defaults: p => ({ unitId: p.defaultUnit, name: '', phone: '', address: '', gstin: '', kind: 'Private Company', creditDays: 15, openingBalance: 0 }),
           fields: p => [
             { name: 'name', label: 'Customer name', required: true, span: 2 }, { name: 'phone', label: 'Mobile', type: 'tel' },
-            { name: 'kind', label: 'Customer type', type: 'select', listKey: 'customer_types', options: listOpts(p.d, 'customer_types') },
             { name: 'address', label: 'Address', span: 2 }, { name: 'gstin', label: 'GST number (optional)' },
             { name: 'unitId', label: 'Unit', type: 'select', options: [{ value: '', label: 'All units (shared)' }, ...p.unitOpts] },
-            { name: 'creditDays', label: 'Credit days', type: 'number', allowZero: true, suffix: 'days', help: 'Due date of bills is set automatically.' },
-            { name: 'openingBalance', label: 'Old pending amount (customer owes)', type: 'number', allowZero: true, prefix: '₹', help: 'Only if the customer owed money before starting this software.' },
+            { name: 'creditDays', label: 'Credit days', type: 'number', allowZero: true, suffix: 'days' },
+            { name: 'openingBalance', label: 'Old pending amount (customer owes)', type: 'number', allowZero: true, prefix: '₹' },
           ],
-          cols: () => [{ key: 'name', label: 'Customer', render: r => <b>{r.name}</b> }, { key: 'phone', label: 'Mobile' }, { key: 'kind', label: 'Type' }, { key: 'unit', label: 'Unit', value: r => unitName(d, r.unitId) },
+          cols: () => [{ key: 'name', label: 'Customer', render: r => <b>{r.name}</b> }, { key: 'phone', label: 'Mobile' }, { key: 'unit', label: 'Unit', value: r => unitName(d, r.unitId) },
             { key: 'bal', label: 'Customer Owes', align: 'right', value: r => partyBalance(d, 'customer', r.id), render: r => { const b = partyBalance(d, 'customer', r.id); return <b className={b > 0 ? 'text-red-600' : 'text-emerald-600'}>{money(b)}</b> } }],
           rowActions: (p, r) => <Button size="sm" variant="ghost" onClick={() => setLedger(r.id)}>Ledger</Button>,
         }} />

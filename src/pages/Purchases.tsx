@@ -54,7 +54,7 @@ export function PurchaseFormModal({ pg, open, onClose, editing, preset }: { pg: 
         { name: 'gstAmount', label: 'GST amount (if any)', type: 'number', allowZero: true, prefix: '₹' },
         { name: 'info', label: '', type: 'info', info: v => <>Total bill amount: <b className="text-lg">{money(n(v.total))}</b> · Due date {fmtDate(v.dueDate)}</> },
         { name: 'unitId', label: 'Unit', type: 'select', required: true, options: pg.unitOpts },
-        { name: 'paidNow', label: 'Paid now (if paid)', type: 'number', allowZero: true, prefix: '₹', show: () => !editing, help: 'Leave 0 if the payment is pending.' },
+        { name: 'paidNow', label: 'Paid now (if paid)', type: 'number', allowZero: true, prefix: '₹', show: () => !editing },
         { name: 'mode', label: 'Payment mode', type: 'select', show: v => !editing && n(v.paidNow) > 0, options: ['Cash', 'Bank', 'UPI'].map(x => ({ value: x, label: x })) },
         { name: 'attachmentId', label: 'Bill photo / PDF', type: 'file' },
       ]}
@@ -120,14 +120,13 @@ export default function Purchases() {
           defaults: p => ({ unitId: p.defaultUnit, name: '', phone: '', address: '', gstin: '', kind: 'Material', creditDays: 15, openingBalance: 0 }),
           fields: p => [
             { name: 'name', label: 'Supplier name', required: true, span: 2 }, { name: 'phone', label: 'Mobile', type: 'tel' },
-            { name: 'kind', label: 'Supplies', type: 'select', listKey: 'supplier_kinds', options: listOpts(p.d, 'supplier_kinds') },
-            { name: 'address', label: 'Address', span: 2 }, { name: 'gstin', label: 'GST number (optional)' },
+            { name: 'gstin', label: 'GST number (optional)' },
             { name: 'unitId', label: 'Unit', type: 'select', options: [{ value: '', label: 'All units (shared)' }, ...p.unitOpts] },
             { name: 'creditDays', label: 'Credit days', type: 'number', allowZero: true, suffix: 'days' },
-            { name: 'openingBalance', label: 'Old pending amount (we owe)', type: 'number', allowZero: true, prefix: '₹', help: 'Only if payment was pending before starting this software.' },
+            { name: 'openingBalance', label: 'Old pending amount (we owe)', type: 'number', allowZero: true, prefix: '₹' },
           ],
           cols: p => [
-            { key: 'name', label: 'Supplier', render: r => <b>{r.name}</b> }, { key: 'phone', label: 'Mobile' }, { key: 'kind', label: 'Supplies' },
+            { key: 'name', label: 'Supplier', render: r => <b>{r.name}</b> }, { key: 'phone', label: 'Mobile' },
             { key: 'unit', label: 'Unit', value: r => unitName(d, r.unitId) },
             { key: 'bal', label: 'We Owe', align: 'right', value: r => partyBalance(d, 'supplier', r.id), render: r => { const b = partyBalance(d, 'supplier', r.id); return <b className={b > 0 ? 'text-red-600' : 'text-emerald-600'}>{money(b)}</b> } },
           ],

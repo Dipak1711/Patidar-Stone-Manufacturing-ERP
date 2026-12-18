@@ -32,7 +32,6 @@ export function ExpenseFormModal({ pg, open, onClose, editing, preset }: { pg: P
       fields={[
         { name: 'category', label: 'What is the expense for?', type: 'select', required: true, options: EXPENSE_CATS.map(c => ({ value: c, label: c })), span: 2 },
         { name: 'purchaseId', label: 'Which supplier bill is being paid?', type: 'select', show: v => v.category === 'Supplier Payments', span: 2,
-          help: 'Selecting the bill will reduce its pending amount automatically.',
           options: v => pendingFor(v.unitId).map(p => ({ value: p.id, label: `${p.party} · Bill ${p.invoiceNo}`, sub: `Pending ${money(p.pending)}` })).concat(editing?.purchaseId ? [{ value: editing.purchaseId, label: 'Current bill', sub: '' }] : []) },
         { name: 'amount', label: 'Amount', type: 'number', required: true, prefix: '₹' },
         { name: 'paidTo', label: 'Paid to / Vendor', placeholder: 'Name of person or shop' },

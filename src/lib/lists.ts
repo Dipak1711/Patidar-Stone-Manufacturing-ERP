@@ -14,12 +14,6 @@ export const LISTS: ListDef[] = [
     defaults: ['Mining', 'Drilling & Blasting', 'Loading', 'Other'], usedIn: [['contractors', 'work']] },
   { key: 'vehicle_types', label: 'Vehicle Types', singular: 'Vehicle type', where: 'Trucks & Trips', hint: 'Trucks, dumpers and other vehicles.',
     defaults: ['Tipper (10 Wheeler)', 'Tipper (6 Wheeler)', 'Dumper', 'Trailer', 'JCB / Loader', 'Other'], usedIn: [['vehicles', 'type']] },
-  { key: 'departments', label: 'Departments', singular: 'Department', where: 'Staff', hint: 'Departments for your staff.',
-    defaults: ['Mining', 'Plant', 'Transport', 'Office', 'Kitchen', 'Other'], usedIn: [['employees', 'department']] },
-  { key: 'customer_types', label: 'Customer Types', singular: 'Customer type', where: 'Sales customers', hint: 'Groups of customers.',
-    defaults: ['Private Company', 'Government Contractor', 'Local Contractor', 'Individual'], usedIn: [['customers', 'kind']] },
-  { key: 'supplier_kinds', label: 'Supplier Supplies', singular: 'Supply', where: 'Suppliers', hint: 'What a supplier sells you.',
-    defaults: ['Diesel', 'Spare Parts', 'Explosives', 'Material', 'Kitchen', 'Other'], usedIn: [['suppliers', 'kind']] },
   { key: 'purchase_types', label: 'Purchase Types', singular: 'Purchase type', where: 'Purchases', hint: 'Type of a supplier bill.',
     defaults: ['Material', 'Diesel', 'Spare Parts', 'Explosives', 'Kitchen / Grocery', 'Other'], usedIn: [['purchase_invoices', 'category']] },
 ]

@@ -18,7 +18,7 @@ export function PaymentModal({ pg, preset, onClose }: { pg: PageCtx; preset: Pay
       initial={{ date: today(), amount: p ? Math.max(0, p.pending) : 0, mode: p?.mode || 'Bank', refNo: '', remarks: '' }}
       fields={[
         { name: 'info', label: '', type: 'info', info: () => <><b>{who}</b>{p?.refLabel ? ` · ${p.refLabel}` : ''}<br />Pending amount: <b>{money(p?.pending || 0)}</b></> },
-        { name: 'amount', label: 'Amount', type: 'number', required: true, prefix: '₹', help: 'You can type a smaller amount for a part payment.' },
+        { name: 'amount', label: 'Amount', type: 'number', required: true, prefix: '₹' },
         { name: 'date', label: 'Date', type: 'date', required: true },
         { name: 'mode', label: 'Paid by', type: 'select', required: true, options: ['Cash', 'Bank', 'UPI'].map(x => ({ value: x, label: x })) },
         { name: 'refNo', label: 'Cheque / Transaction no. (optional)' },
