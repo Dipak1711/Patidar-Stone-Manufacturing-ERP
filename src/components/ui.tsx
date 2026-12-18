@@ -1,5 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode, ButtonHTMLAttributes } from 'react'
-import { AlertTriangle, CheckCircle2, Inbox, X, XCircle } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { createContext, Dispatch, SetStateAction, useCallback, useContext, useEffect, useState, ReactNode, ButtonHTMLAttributes } from 'react'
+import { AlertTriangle, CalendarDays, CheckCircle2, ChevronDown, Inbox, X, XCircle } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+import { GROUP_LABEL, ITEM_ICON } from '../lib/navMeta'
 import { cx, makeRange, DateRange, RangeKey } from '../lib/utils'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'success'
@@ -34,7 +37,7 @@ const tones: Record<string, string> = {
   gray: 'bg-stone-100 text-stone-600 ring-stone-200',
 }
 export function Badge({ tone = 'gray', children }: { tone?: keyof typeof tones; children: ReactNode }) {
-  return <span className={cx('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 whitespace-nowrap', tones[tone])}>{children}</span>
+  return <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 whitespace-nowrap', tones[tone])}><span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />{children}</span>
 }
 export const StatusBadge = ({ s }: { s: string }) => <Badge tone={s === 'Paid' ? 'green' : s === 'Partly Paid' ? 'amber' : 'red'}>{s}</Badge>
 
@@ -49,38 +52,58 @@ export function EmptyState({ title, hint, action }: { title: string; hint?: stri
   )
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+export function PageHeader({ title, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  const loc = useLocation()
+  const key = '/' + loc.pathname.split('/')[1]
+  const icon = ITEM_ICON[key]?.[0]
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
-      <div><h1 className="text-xl font-bold text-stone-900 sm:text-2xl">{title}</h1>{subtitle && <p className="text-sm text-stone-500">{subtitle}</p>}</div>
+    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3 pt-1.5 no-print">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#16264f] to-[#0b1630] text-white shadow-lg shadow-slate-900/25 [&>svg]:h-6 [&>svg]:w-6">{icon ?? <ClipboardIcon />}</span>
+      <div className="min-w-0 flex-1">
+        {GROUP_LABEL[key] && <p className="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[.22em] text-slate-500"><span className="h-[3px] w-9 rounded-full bg-blue-500" />{GROUP_LABEL[key]}</p>}
+        <h1 className="truncate text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[28px]">{title}</h1>
+      </div>
       <div className="flex flex-wrap gap-2">{actions}</div>
     </div>
   )
 }
+const ClipboardIcon = () => <Inbox size={22} />
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { key: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="scroll-thin mb-4 flex gap-1 overflow-x-auto border-b border-stone-200 no-print">
+    <div className="scroll-thin mb-3 flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/70 bg-white p-1.5 shadow-[0_2px_8px_rgba(15,31,71,.06)] no-print">
       {tabs.map(t => (
         <button key={t.key} onClick={() => onChange(t.key)}
-          className={cx('whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition', value === t.key ? 'border-brand-600 text-brand-700' : 'border-transparent text-stone-500 hover:text-stone-800')}>
-          {t.label}{t.count !== undefined && <span className="ml-1.5 rounded-full bg-stone-200 px-1.5 text-xs">{t.count}</span>}
+          className={cx('flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold transition', value === t.key ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900')}>
+          {t.label}{t.count !== undefined && <span className={cx('rounded-full px-2 text-xs font-bold', value === t.key ? 'bg-white/25 text-white' : 'bg-blue-50 text-blue-700')}>{t.count}</span>}
         </button>
       ))}
     </div>
   )
 }
 
-export function StatCard({ label, value, sub, icon, tone = 'amber', onClick }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; tone?: 'amber' | 'green' | 'red' | 'blue' | 'stone'; onClick?: () => void }) {
-  const t = { amber: 'bg-amber-100 text-amber-700', green: 'bg-emerald-100 text-emerald-700', red: 'bg-red-100 text-red-700', blue: 'bg-sky-100 text-sky-700', stone: 'bg-stone-200 text-stone-700' }[tone]
+type StatTone = 'amber' | 'green' | 'red' | 'blue' | 'stone' | 'violet' | 'indigo'
+const STAT: Record<StatTone, { card: string; chip: string }> = {
+  amber: { card: 'from-amber-100/80 via-amber-50/60 to-white border-amber-100', chip: 'text-amber-600 border-amber-200' },
+  green: { card: 'from-emerald-100/80 via-emerald-50/60 to-white border-emerald-100', chip: 'text-emerald-600 border-emerald-200' },
+  red: { card: 'from-rose-100/80 via-rose-50/60 to-white border-rose-100', chip: 'text-rose-600 border-rose-200' },
+  blue: { card: 'from-blue-100/80 via-blue-50/60 to-white border-blue-100', chip: 'text-blue-600 border-blue-200' },
+  stone: { card: 'from-slate-200/70 via-slate-100/60 to-white border-slate-200', chip: 'text-slate-600 border-slate-300' },
+  violet: { card: 'from-violet-100/80 via-violet-50/60 to-white border-violet-100', chip: 'text-violet-600 border-violet-200' },
+  indigo: { card: 'from-indigo-100/80 via-indigo-50/60 to-white border-indigo-100', chip: 'text-indigo-600 border-indigo-200' },
+}
+export function StatCard({ label, value, sub, icon, tone = 'amber', onClick }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; tone?: StatTone; onClick?: () => void }) {
+  const t = STAT[tone] ?? STAT.amber
   return (
-    <div onClick={onClick} className={cx('card flex items-start gap-3 p-4', onClick && 'cursor-pointer transition hover:shadow-md')}>
-      {icon && <div className={cx('rounded-lg p-2.5', t)}>{icon}</div>}
-      <div className="min-w-0">
-        <p className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</p>
-        <p className="truncate text-xl font-bold text-stone-900 sm:text-2xl">{value}</p>
-        {sub && <p className="text-xs text-stone-500">{sub}</p>}
+    <div onClick={onClick} className={cx('flex flex-col justify-between rounded-2xl border bg-gradient-to-br px-4 py-3 shadow-[0_4px_14px_rgba(15,31,71,.06)]', t.card, onClick && 'cursor-pointer transition hover:-translate-y-px hover:shadow-md')}>
+      <div className="flex items-center gap-3">
+        {icon && <div className={cx('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-white/80 shadow-sm backdrop-blur', t.chip)}>{icon}</div>}
+        <div className="min-w-0">
+          <p className="truncate text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">{value}</p>
+          <p className="text-[13px] font-semibold leading-tight text-slate-600">{label}</p>
+        </div>
       </div>
+      {sub && <p className="mt-1.5 text-xs text-slate-500">{sub}</p>}
     </div>
   )
 }
@@ -156,23 +179,31 @@ export const RANGE_OPTS: { key: RangeKey; label: string }[] = [
   { key: 'today', label: 'Today' }, { key: 'yesterday', label: 'Yesterday' }, { key: 'week', label: 'This Week' },
   { key: 'month', label: 'This Month' }, { key: 'year', label: 'This Year' }, { key: 'all', label: 'All' }, { key: 'custom', label: 'Custom' },
 ]
-export function RangeFilter({ value, onChange, options }: { value: DateRange; onChange: (r: DateRange) => void; options?: RangeKey[] }) {
+/** The table toolbar registers itself here so the period dropdown can sit in front of the search box. */
+export const RangeSlotCtx = createContext<{ slot: HTMLElement | null; setSlot: Dispatch<SetStateAction<HTMLElement | null>> }>({ slot: null, setSlot: () => {} })
+export function RangeFilter({ value, onChange, options, inline }: { value: DateRange; onChange: (r: DateRange) => void; options?: RangeKey[]; inline?: boolean }) {
   const opts = RANGE_OPTS.filter(o => !options || options.includes(o.key))
-  return (
+  const { slot } = useContext(RangeSlotCtx)
+  const body = (
     <div className="flex flex-wrap items-center gap-2 no-print">
-      <div className="scroll-thin flex max-w-full gap-1 overflow-x-auto rounded-lg bg-stone-200/70 p-1">
-        {opts.map(o => (
-          <button key={o.key} onClick={() => onChange(makeRange(o.key, value.from, value.to))}
-            className={cx('whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold transition', value.key === o.key ? 'bg-white text-brand-700 shadow-sm' : 'text-stone-600 hover:text-stone-900')}>{o.label}</button>
-        ))}
-      </div>
+      <label className="relative inline-flex items-center">
+        <CalendarDays size={16} className="pointer-events-none absolute left-3 text-blue-600" />
+        <select value={value.key} onChange={e => onChange(makeRange(e.target.value as RangeKey, value.from, value.to))} aria-label="Period"
+          className="min-h-10 min-w-44 cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm font-bold text-slate-800 shadow-[0_2px_8px_rgba(15,31,71,.06)] hover:border-blue-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100">
+          {opts.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+        </select>
+        <ChevronDown size={16} className="pointer-events-none absolute right-3 text-slate-400" />
+      </label>
       {value.key === 'custom' && (
         <div className="flex items-center gap-1.5">
           <input type="date" className="inp !min-h-10 !w-auto !py-1.5" value={value.from} onChange={e => onChange({ ...value, from: e.target.value })} />
-          <span className="text-stone-400">to</span>
+          <span className="text-slate-400">to</span>
           <input type="date" className="inp !min-h-10 !w-auto !py-1.5" value={value.to} onChange={e => onChange({ ...value, to: e.target.value })} />
         </div>
       )}
     </div>
   )
+  if (inline) return body
+  if (slot) return createPortal(body, slot)
+  return <div className="mb-3">{body}</div>
 }

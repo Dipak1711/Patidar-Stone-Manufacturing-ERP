@@ -43,8 +43,8 @@ export default function Diesel() {
         <StatCard label="Total Given" value={`${round2(st.issued)} L`} icon={<TrendingDown size={20} />} />
         <StatCard label="Average Rate" value={`₹${st.avgRate}/L`} icon={<IndianRupee size={20} />} tone="stone" />
       </div>
-      <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
       <Tabs value={tab} onChange={setTab} tabs={[{ key: 'issues', label: 'Diesel Given', count: issues.length }, { key: 'purchases', label: 'Diesel Purchases', count: buys.length }, { key: 'report', label: 'Vehicle-wise Report' }]} />
+      <RangeFilter value={range} onChange={setRange} />
       {tab === 'issues' && (
         <DataTable rows={issues} rowKey={r => r.id} title="Diesel Issued" exportName="diesel-issued"
           cols={[{ key: 'date', label: 'Date', render: r => fmtDate(r.date), value: r => r.date }, { key: 'unit', label: 'Unit', value: r => unitName(d, r.unitId) },

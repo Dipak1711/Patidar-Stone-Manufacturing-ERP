@@ -1,6 +1,6 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react'
+import { ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Pencil, Printer, Search, Trash2 } from 'lucide-react'
-import { Button, EmptyState } from './ui'
+import { Button, EmptyState, RangeSlotCtx } from './ui'
 import { cx, download, toCSV } from '../lib/utils'
 
 export interface Col<T> {
@@ -26,13 +26,47 @@ function pageList(cur: number, total: number): number[] {
 }
 export function DataTable<T>(p: Props<T>) {
   const [q, setQ] = useState('')
+  const { setSlot } = useContext(RangeSlotCtx)
+  const slotRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { const el = slotRef.current; if (!el) return; setSlot(el); return () => setSlot(cur => (cur === el ? null : cur)) }, [p.hideTools])  // eslint-disable-line
   const [page, setPage] = useState(0)
   const [sort, setSort] = useState(p.defaultSort || null)
   const [size, setSize] = useState(p.pageSize || 15)
   const val = (c: Col<T>, r: T): string | number => c.value ? c.value(r) : ((r as any)[c.key] ?? '')
+  // automatic column filters: columns with a few repeating text values (Unit, Machine, Operator...) get a dropdown
+  const [colFilter, setColFilter] = useState<Record<string, string>>({})
+  const facets = useMemo(() => {
+    if (p.filters || p.hideTools) return []
+    const out: { key: string; label: string; options: string[] }[] = []
+    for (const c of p.cols) {
+      if (c.align === 'right' || c.noExport || /unit/i.test(c.key + ' ' + c.label) || /date|remark|note|slip|no\.?$|amount|total|rate/i.test(c.key)) continue
+      const set = new Set<string>()
+      for (const r of p.rows) { const v = String(val(c, r)).trim(); if (v) set.add(v); if (set.size > 12) break }
+      if (set.size < 2 || set.size > 12) continue
+      const opts = [...set]
+      if (opts.some(v => v.length > 28 || /^[\d.,₹\-\s/]+$/.test(v))) continue
+      out.push({ key: c.key, label: c.label, options: opts.sort((a, b) => a.localeCompare(b)) })
+      if (out.length >= 3) break
+    }
+    return out
+  }, [p.rows, p.cols, p.filters, p.hideTools])  // eslint-disable-line
+  // short columns (dates, units, names) never wrap; long text columns may
+  const shortCols = useMemo(() => {
+    const out = new Set<string>()
+    for (const c of p.cols) {
+      let max = 0
+      for (const r of p.rows.slice(0, 60)) max = Math.max(max, String(val(c, r)).length)
+      if (max <= 30) out.add(c.key)
+    }
+    return out
+  }, [p.rows, p.cols])  // eslint-disable-line
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase()
     let r = s ? p.rows.filter(row => p.cols.some(c => String(val(c, row)).toLowerCase().includes(s))) : p.rows
+    for (const f of facets) {
+      const want = colFilter[f.key]
+      if (want) { const c = p.cols.find(c => c.key === f.key)!; r = r.filter(row => String(val(c, row)).trim() === want) }
+    }
     if (sort) {
       const c = p.cols.find(c => c.key === sort.key)
       if (c) r = [...r].sort((a, b) => {
@@ -42,36 +76,46 @@ export function DataTable<T>(p: Props<T>) {
       })
     }
     return r
-  }, [p.rows, q, sort])  // eslint-disable-line
-  useEffect(() => setPage(0), [q, p.rows.length, size])
+  }, [p.rows, q, sort, colFilter, facets])  // eslint-disable-line
+  useEffect(() => setPage(0), [q, p.rows.length, size, colFilter])
   const pages = Math.max(1, Math.ceil(filtered.length / size))
   const view = filtered.slice(page * size, page * size + size)
   const hasActions = p.onEdit || p.onDelete || p.extraActions
   const exportable = p.cols.filter(c => !c.noExport)
   const doCSV = () => download(`${p.exportName || p.title || 'export'}.csv`, toCSV(exportable.map(c => c.label), filtered.map(r => exportable.map(c => val(c, r)))))
   return (
-    <div className="card print-area">
+    <div className="space-y-3">
       {!p.hideTools && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-stone-100 p-3 no-print">
-          <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-            <input className="inp !pl-9" placeholder={p.searchPlaceholder || 'Search...'} value={q} onChange={e => setQ(e.target.value)} />
+        <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-[0_4px_14px_rgba(15,31,71,.06)] no-print">
+          <div className="relative min-w-[200px] flex-1 sm:max-w-sm">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input className="inp !rounded-full !pl-9" placeholder={p.searchPlaceholder || 'Search...'} value={q} onChange={e => setQ(e.target.value)} />
           </div>
+          {facets.map(f => (
+            <select key={f.key} value={colFilter[f.key] || ''} onChange={e => setColFilter(c => ({ ...c, [f.key]: e.target.value }))} aria-label={f.label}
+              className={cx('min-h-10 cursor-pointer rounded-xl border bg-white px-3 py-2 text-sm font-semibold shadow-sm focus:outline-none focus:ring-4 focus:ring-blue-100', colFilter[f.key] ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:border-slate-300')}>
+              <option value="">All {f.label.replace(/ \/.*$/, '')}</option>
+              {f.options.map(o => <option key={o} value={o}>{o}</option>)}
+            </select>))}
+          {Object.values(colFilter).some(Boolean) && <button onClick={() => setColFilter({})} className="rounded-lg px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50">Clear</button>}
           {p.filters}
-          <div className="ml-auto flex gap-2">
+          <div ref={slotRef} className="contents" />
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden text-sm text-slate-500 sm:block"><b className="text-slate-700">{filtered.length}</b> of {p.rows.length} {p.rows.length === 1 ? 'record' : 'records'}</span>
             {p.toolbar}
-            <Button variant="secondary" size="sm" onClick={doCSV} title="Download for Excel"><Download size={14} />Excel</Button>
-            <Button variant="secondary" size="sm" onClick={() => window.print()}><Printer size={14} />Print</Button>
+            <Button variant="secondary" size="sm" onClick={doCSV} title="Download for Excel" className="!border-emerald-200 !bg-emerald-50 !text-emerald-700 hover:!bg-emerald-100"><Download size={14} />Excel</Button>
+            <Button variant="secondary" size="sm" onClick={() => window.print()} className="!border-indigo-200 !bg-indigo-50 !text-indigo-700 hover:!bg-indigo-100"><Printer size={14} />Print</Button>
           </div>
         </div>
       )}
+    <div className="card print-area overflow-hidden">
       {p.title && <div className="hidden px-4 pt-3 text-lg font-bold print:block">{p.title}</div>}
       {filtered.length === 0 ? (
         <EmptyState title={q ? 'No matching records' : p.empty?.title || 'No records yet'} hint={q ? 'Try a different search word.' : p.empty?.hint} action={q ? undefined : p.empty?.action} />
       ) : (
         <div className="scroll-thin overflow-x-auto">
-          <table className="w-full min-w-max text-left">
-            <thead className="border-b border-slate-200 bg-slate-50">
+          <table className="w-full min-w-[640px] text-left">
+            <thead className="border-b border-slate-200 bg-gradient-to-r from-slate-100 to-slate-50">
               <tr>
                 {p.cols.map(c => (
                   <th key={c.key} className={cx('th cursor-pointer select-none', c.align === 'right' && '!text-right', c.align === 'center' && '!text-center')}
@@ -84,17 +128,17 @@ export function DataTable<T>(p: Props<T>) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {view.map(r => (
-                <tr key={p.rowKey(r)} onClick={() => p.onRowClick?.(r)} className={cx('hover:bg-blue-50/50', p.onRowClick && 'cursor-pointer')}>
+                <tr key={p.rowKey(r)} onClick={() => p.onRowClick?.(r)} className={cx('odd:bg-white even:bg-slate-50/40 hover:bg-blue-50/60 hover:shadow-[inset_3px_0_0_#3b82f6]', p.onRowClick && 'cursor-pointer')}>
                   {p.cols.map(c => (
-                    <td key={c.key} className={cx('td', c.align === 'right' && 'text-right tabular-nums', c.align === 'center' && 'text-center', c.className)}>
+                    <td key={c.key} className={cx('td', shortCols.has(c.key) && 'whitespace-nowrap', c.align === 'right' && 'text-right tabular-nums', c.align === 'center' && 'text-center', c.className)}>
                       {c.render ? c.render(r) : String(val(c, r))}
                     </td>
                   ))}
                   {hasActions && (
                     <td className="td no-print whitespace-nowrap text-right" onClick={e => e.stopPropagation()}>
                       {p.extraActions?.(r)}
-                      {p.onEdit && <button onClick={() => p.onEdit!(r)} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-brand-700" title="Edit"><Pencil size={16} /></button>}
-                      {p.onDelete && <button onClick={() => p.onDelete!(r)} className="rounded-lg p-2 text-stone-500 hover:bg-red-50 hover:text-red-600" title="Delete"><Trash2 size={16} /></button>}
+                      {p.onEdit && <button onClick={() => p.onEdit!(r)} className="mr-1.5 rounded-lg bg-blue-50 p-2 text-blue-600 ring-1 ring-blue-100 transition hover:bg-blue-600 hover:text-white hover:shadow-md hover:shadow-blue-600/30" title="Edit"><Pencil size={16} /></button>}
+                      {p.onDelete && <button onClick={() => p.onDelete!(r)} className="rounded-lg bg-rose-50 p-2 text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-600 hover:text-white hover:shadow-md hover:shadow-rose-600/30" title="Delete"><Trash2 size={16} /></button>}
                     </td>
                   )}
                 </tr>
@@ -123,6 +167,7 @@ export function DataTable<T>(p: Props<T>) {
           </div>
         </div>
       )}
+    </div>
     </div>
   )
 }

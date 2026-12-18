@@ -47,8 +47,8 @@ export default function Plant() {
         <StatCard label="Finished Output (period)" value={tonsFmt(out)} icon={<Factory size={20} />} tone="green" />
         <StatCard label="Yield" value={raw ? `${round2((out / raw) * 100)}%` : '—'} sub="Output ÷ raw material" icon={<Percent size={20} />} tone="stone" />
       </div>
-      <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
       <Tabs value={tab} onChange={setTab} tabs={[{ key: 'entries', label: 'Production History', count: rows.length }, { key: 'daily', label: 'Daily Summary' }, { key: 'monthly', label: 'Monthly Summary' }, { key: 'stock', label: 'Stock in Hand' }, { key: 'products', label: 'Products & Rates' }]} />
+      <RangeFilter value={range} onChange={setRange} />
       {tab === 'entries' && (
         <DataTable rows={rows} rowKey={r => r.id} title="Plant Production" exportName="plant-production"
           cols={[

@@ -57,8 +57,8 @@ export default function Vehicles() {
         <StatCard label="Material Moved" value={tonsFmt(sum(trips, t => t.tons * t.trips))} icon={<Weight size={20} />} tone="green" />
         <StatCard label="Vehicle Expenses" value={money(sum(exps, e => e.amount))} icon={<Truck size={20} />} tone="red" />
       </div>
-      <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
       <Tabs value={tab} onChange={setTab} tabs={[{ key: 'trips', label: 'Trip Entries', count: trips.length }, { key: 'expenses', label: 'Vehicle Expenses', count: exps.length }, { key: 'report', label: 'Vehicle-wise Report' }, { key: 'vehicles', label: 'Vehicles' }]} />
+      <RangeFilter value={range} onChange={setRange} />
       {tab === 'trips' && (
         <DataTable rows={trips} rowKey={r => r.id} title="Trip Entries" exportName="trips"
           cols={[{ key: 'date', label: 'Date', render: r => fmtDate(r.date), value: r => r.date }, { key: 'v', label: 'Vehicle', value: r => vehicleName(d, r.vehicleId), render: r => <b>{vehicleName(d, r.vehicleId)}</b> },

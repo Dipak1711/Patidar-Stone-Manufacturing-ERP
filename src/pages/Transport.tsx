@@ -42,8 +42,8 @@ export default function Transport() {
         <StatCard label="Pending from Customers" value={money(sum(pend, p => Math.max(0, p.pending)))} icon={<Clock size={20} />} tone="red" />
         <StatCard label="Vehicles" value={d.vehicles.filter(v => pg.inScope(v.unitId) && isCart(v)).length} icon={<Truck size={20} />} tone="blue" />
       </div>
-      <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
       <Tabs value={tab} onChange={setTab} tabs={[{ key: 'trips', label: 'Carting Trips', count: trips.length }, { key: 'pending', label: 'Pending Payments' }, { key: 'profit', label: 'Vehicle Profit' }, { key: 'expenses', label: 'Vehicle Expenses' }]} />
+      <RangeFilter value={range} onChange={setRange} />
       {tab === 'trips' && (
         <DataTable rows={trips} rowKey={r => r.id} title="Carting Trips" exportName="carting-trips"
           cols={[{ key: 'date', label: 'Date', value: r => r.date, render: r => fmtDate(r.date) }, { key: 'cust', label: 'Customer', value: r => cust(r.customerId), render: r => <b>{cust(r.customerId)}</b> }, { key: 'v', label: 'Vehicle', value: r => vehicleName(d, r.vehicleId) },

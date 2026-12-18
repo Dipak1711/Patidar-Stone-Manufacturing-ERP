@@ -13,8 +13,8 @@ input, select, textarea, button { font-family: inherit; }
 .inp[readonly] { @apply bg-stone-50 font-semibold; }
 .lbl { @apply mb-1.5 block text-[13px] font-semibold text-slate-700; }
 .card { @apply rounded-2xl border border-slate-200/70 bg-white shadow-[0_4px_14px_rgba(15,31,71,.08)]; }
-.th { @apply px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap; }
-.td { @apply px-3 py-2.5 text-sm text-slate-700; }
+.th { @apply px-3 py-2.5 text-left text-xs font-bold uppercase tracking-[.12em] text-slate-500 whitespace-nowrap; }
+.td { @apply px-3 py-3 text-sm text-slate-700; }
 .form-compact .inp { min-height: 40px; padding-top: .4rem; padding-bottom: .4rem; font-size: 14px; }
 .form-compact .lbl { margin-bottom: .25rem; }
 .scroll-thin::-webkit-scrollbar { height: 8px; width: 8px; }

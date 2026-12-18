@@ -149,7 +149,7 @@ export default function Staff() {
         }} />
       )}
       {tab === 'history' && (<>
-        <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
+        <RangeFilter value={range} onChange={setRange} />
         <DataTable rows={hist} rowKey={r => r.id} title="Salary Payment History" exportName="salary-history"
           filters={<select className="inp !w-auto" value={typeF} onChange={e => setTypeF(e.target.value)}><option value="">All types</option>{Object.entries(T).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select>}
           cols={[{ key: 'date', label: 'Date', render: r => fmtDate(r.date), value: r => r.date }, { key: 'emp', label: 'Employee', value: r => eName(r.employeeId), render: r => <b>{eName(r.employeeId)}</b> },

@@ -89,7 +89,7 @@ export default function Reports() {
       <div className="card mb-4 grid gap-3 p-4 lg:grid-cols-[1fr_auto] no-print">
         <div className="grid gap-3 sm:grid-cols-2"><div><label className="lbl">Which report?</label>
           <select className="inp" value={name} onChange={e => setName(e.target.value)}>{Object.keys(defs).map(k => <option key={k}>{k}</option>)}</select></div>
-          <div><label className="lbl">Date range</label><RangeFilter value={range} onChange={setRange} /></div></div>
+          <div><label className="lbl">Date range</label><RangeFilter inline value={range} onChange={setRange} /></div></div>
         <div className="flex items-end gap-2"><Button variant="secondary" onClick={csv}><Download size={16} />CSV</Button><Button variant="secondary" onClick={xls}><FileSpreadsheet size={16} />Excel</Button><Button onClick={() => window.print()}><Printer size={16} />Print</Button></div>
       </div>
       <div ref={ref}>

@@ -57,8 +57,8 @@ export default function Mining() {
         <StatCard label="Contractor Amount" value={money(sum(rows, r => r.prodAmount))} icon={<IndianRupee size={20} />} tone="green" />
         <StatCard label="Drilling + Blasting" value={money(sum(rows, r => r.drillAmount + r.blastAmount))} icon={<Hammer size={20} />} tone="red" />
       </div>
-      <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
       <Tabs value={tab} onChange={setTab} tabs={[{ key: 'entries', label: 'Production Entries', count: rows.length }, { key: 'daily', label: 'Daily Report' }, { key: 'monthly', label: 'Monthly Report' }, { key: 'contractors', label: 'Contractor Payments' }, { key: 'master', label: 'Contractors' }]} />
+      <RangeFilter value={range} onChange={setRange} />
       {tab === 'entries' && (
         <DataTable rows={rows} rowKey={r => r.id} title="Mining Production" exportName="mining-entries"
           cols={[

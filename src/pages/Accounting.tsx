@@ -96,8 +96,8 @@ export default function Accounting() {
       <PageHeader title="Accounts & Ledger" subtitle="Enter bills with just number and amount — all ledgers update by themselves." actions={pg.canAdd && <>
         <Link to="/sales?new=quick"><Button variant="secondary">+ Sales Bill</Button></Link>
         <Link to="/purchases?new=1"><Button variant="secondary">+ Purchase Bill</Button></Link></>} />
-      <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
       <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <RangeFilter value={range} onChange={setRange} />
 
       {tab === 'overview' && (<>
         <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

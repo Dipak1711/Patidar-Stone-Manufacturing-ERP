@@ -76,8 +76,8 @@ export default function Expenses() {
         <StatCard label="Selected Period" value={money(total)} sub={`${rows.length} entries`} icon={<CalendarDays size={20} />} tone="amber" />
         <StatCard label="Biggest Category" value={byCat[0]?.[0] || '—'} sub={byCat[0] ? money(byCat[0][1]) : ''} icon={<Layers size={20} />} tone="blue" />
       </div>
-      <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
       <Tabs value={tab} onChange={setTab} tabs={[{ key: 'list', label: 'All Entries', count: rows.length }, { key: 'daily', label: 'Daily Summary' }, { key: 'cat', label: 'By Category' }]} />
+      <RangeFilter value={range} onChange={setRange} />
       {tab === 'list' && (
         <DataTable rows={rows} rowKey={r => r.id} exportName="daily-expenses" title="Daily Expenses"
           filters={<select className="inp !w-auto" value={cat} onChange={e => setCat(e.target.value)}><option value="">All categories</option>{EXPENSE_CATS.map(c => <option key={c}>{c}</option>)}</select>}

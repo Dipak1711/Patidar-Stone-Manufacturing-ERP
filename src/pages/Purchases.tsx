@@ -95,7 +95,7 @@ export default function Purchases() {
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ key: 'bills', label: 'Supplier Bills' }, { key: 'suppliers', label: 'Suppliers' }]} />
       {tab === 'bills' && (<>
-        <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
+        <RangeFilter value={range} onChange={setRange} />
         <DataTable rows={rows} rowKey={r => r.id} title="Purchase Bills" exportName="purchase-bills"
           filters={<select className="inp !w-auto" value={status} onChange={e => setStatus(e.target.value)}><option value="">All status</option><option>Pending</option><option>Partly Paid</option><option>Paid</option></select>}
           cols={[

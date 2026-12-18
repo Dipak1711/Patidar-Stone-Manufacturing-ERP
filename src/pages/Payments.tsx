@@ -115,7 +115,7 @@ export default function Payments() {
           empty={{ title: 'No salary pending' }} />
       )}
       {tab === 'history' && (<>
-        <div className="mb-3"><RangeFilter value={range} onChange={setRange} /></div>
+        <RangeFilter value={range} onChange={setRange} />
         <DataTable rows={hist} rowKey={r => r.id} title="Payment History" exportName="payment-history"
           filters={<select className="inp !w-auto" value={dir} onChange={e => setDir(e.target.value)}><option value="">Money in & out</option><option value="in">Money received</option><option value="out">Money paid</option></select>}
           cols={[{ key: 'date', label: 'Date', value: r => r.date, render: r => fmtDate(r.date) }, { key: 'desc', label: 'Details', render: r => <span className="block max-w-md whitespace-normal">{r.desc}</span> }, { key: 'head', label: 'Type', value: r => r.head },
