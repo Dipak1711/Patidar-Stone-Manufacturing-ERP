@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { listOpts } from '../lib/lists'
+import { qaEmployee } from '../lib/quickAdd'
 import { Plus, Truck, Route, Weight } from 'lucide-react'
 import { Button, PageHeader, StatCard, Tabs, RangeFilter, Badge } from '../components/ui'
 import { DataTable } from '../components/DataTable'
@@ -84,10 +86,10 @@ export default function Vehicles() {
           defaults: p => ({ unitId: p.defaultUnit, regNo: '', type: 'Tipper (10 Wheeler)', ownership: 'Own', use: 'Mine to Plant', driverId: '', capacityTons: 25, insuranceExpiry: '' }),
           validate: (p, v, ed) => (p.d.vehicles.some(x => x.id !== ed?.id && x.regNo.replace(/\s|-/g, '').toLowerCase() === String(v.regNo).replace(/\s|-/g, '').toLowerCase()) ? 'This vehicle number is already added' : null),
           fields: p => [
-            { name: 'regNo', label: 'Vehicle number', required: true, placeholder: 'GJ-05-AB-1234' }, { name: 'type', label: 'Vehicle type', type: 'select', options: ['Tipper (10 Wheeler)', 'Tipper (6 Wheeler)', 'Dumper', 'Trailer', 'JCB / Loader', 'Other'].map(x => ({ value: x, label: x })) },
+            { name: 'regNo', label: 'Vehicle number', required: true, placeholder: 'GJ-05-AB-1234' }, { name: 'type', label: 'Vehicle type', type: 'select', listKey: 'vehicle_types', options: listOpts(p.d, 'vehicle_types') },
             { name: 'unitId', label: 'Unit', type: 'select', required: true, options: p.unitOpts },
             { name: 'use', label: 'Used for', type: 'select', options: ['Mine to Plant', 'Carting', 'Both'].map(x => ({ value: x, label: x })) },
-            { name: 'driverId', label: 'Driver', type: 'select', options: v => p.d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name, sub: e.designation })) },
+            { name: 'driverId', label: 'Driver', type: 'select', quickAdd: qaEmployee(p.d, 'Transport'), options: v => p.d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name, sub: e.designation })) },
             { name: 'ownership', label: 'Ownership', type: 'select', options: ['Own', 'Hired'].map(x => ({ value: x, label: x })) },
             { name: 'capacityTons', label: 'Capacity', type: 'number', suffix: 'tons', allowZero: true }, { name: 'insuranceExpiry', label: 'Insurance valid till', type: 'date' },
           ],
@@ -102,7 +104,7 @@ export default function Vehicles() {
           { name: 'trips', label: 'Number of trips', type: 'number', required: true }, { name: 'tons', label: 'Tons per trip', type: 'number', required: true, suffix: 'tons' },
           { name: 'info', label: '', type: 'info', info: v => <>Total material moved: <b className="text-lg">{tonsFmt(n(v.trips) * n(v.tons))}</b></> },
           { name: 'from', label: 'From', required: true }, { name: 'to', label: 'To', required: true }, { name: 'material', label: 'Material' },
-          { name: 'driverId', label: 'Driver', type: 'select', options: v => d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name })) },
+          { name: 'driverId', label: 'Driver', type: 'select', quickAdd: qaEmployee(d, 'Transport'), options: v => d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name })) },
           { name: 'date', label: 'Date', type: 'date', required: true }, { name: 'unitId', label: 'Unit', type: 'select', required: true, options: pg.unitOpts },
         ]}
         onSubmit={v => { const row = { ...v, driverId: v.driverId || undefined, amount: 0 }; if (editing) db.update('transport_entries', editing.id, row, `Trip ${v.date}`); else db.add('transport_entries', row, `Trip ${v.date}`); pg.toast('Trip saved'); setOpen(false) }} />

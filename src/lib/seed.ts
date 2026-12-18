@@ -233,7 +233,7 @@ export async function loadStarterHistory() {
 
 /** Removes all business records but keeps users, units, settings and products so the owner can begin with real data. */
 export function startFresh() {
-  const keep = ['company_settings', 'manufacturing_units', 'users', 'product_master', 'backup_history'] as const
+  const keep = ['company_settings', 'manufacturing_units', 'users', 'product_master', 'backup_history', 'dropdown_lists'] as const
   clearAll([...keep])
 }
 void exportAll

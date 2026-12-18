@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { listOpts } from '../lib/lists'
+import { qaSupplier } from '../lib/quickAdd'
 import { Plus, Receipt, Clock, CheckCircle2 } from 'lucide-react'
 import { Button, PageHeader, StatCard, Tabs, RangeFilter, StatusBadge } from '../components/ui'
 import { DataTable } from '../components/DataTable'
@@ -42,9 +44,9 @@ export function PurchaseFormModal({ pg, open, onClose, editing, preset }: { pg: 
         return null
       }}
       fields={[
-        { name: 'supplierId', label: 'Supplier', type: 'select', required: true, span: 2, options: v => pg.partyOpts(d.suppliers.filter(s => !s.unitId || s.unitId === v.unitId || pg.inScope(s.unitId)), false) },
+        { name: 'supplierId', label: 'Supplier', type: 'select', required: true, span: 2, quickAdd: qaSupplier(d), options: v => pg.partyOpts(d.suppliers.filter(s => !s.unitId || s.unitId === v.unitId || pg.inScope(s.unitId)), false) },
         { name: 'invoiceNo', label: 'Bill / Invoice number', required: true }, { name: 'date', label: 'Bill date', type: 'date', required: true },
-        { name: 'category', label: 'What type of purchase?', type: 'select', options: PURCHASE_CATS.map(x => ({ value: x, label: x })) },
+        { name: 'category', label: 'What type of purchase?', type: 'select', listKey: 'purchase_types', options: listOpts(d, 'purchase_types') },
         { name: 'description', label: 'What came in the bill?', required: true, placeholder: 'e.g. Crusher jaw plate, 2 nos', span: 2 },
         { name: 'qty', label: isDiesel(initial) ? 'Diesel quantity' : 'Quantity (optional)', type: 'number', allowZero: true, suffix: isDiesel(initial) ? 'litres' : '' },
         { name: 'rate', label: isDiesel(initial) ? 'Rate per litre' : 'Rate (optional)', type: 'number', allowZero: true, prefix: '₹' },
@@ -118,7 +120,7 @@ export default function Purchases() {
           defaults: p => ({ unitId: p.defaultUnit, name: '', phone: '', address: '', gstin: '', kind: 'Material', creditDays: 15, openingBalance: 0 }),
           fields: p => [
             { name: 'name', label: 'Supplier name', required: true, span: 2 }, { name: 'phone', label: 'Mobile', type: 'tel' },
-            { name: 'kind', label: 'Supplies', type: 'select', options: ['Diesel', 'Spare Parts', 'Explosives', 'Material', 'Kitchen', 'Other'].map(x => ({ value: x, label: x })) },
+            { name: 'kind', label: 'Supplies', type: 'select', listKey: 'supplier_kinds', options: listOpts(p.d, 'supplier_kinds') },
             { name: 'address', label: 'Address', span: 2 }, { name: 'gstin', label: 'GST number (optional)' },
             { name: 'unitId', label: 'Unit', type: 'select', options: [{ value: '', label: 'All units (shared)' }, ...p.unitOpts] },
             { name: 'creditDays', label: 'Credit days', type: 'number', allowZero: true, suffix: 'days' },

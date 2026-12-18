@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { qaEmployee } from '../lib/quickAdd'
 import { Plus, Fuel, Droplets, TrendingDown, IndianRupee } from 'lucide-react'
 import { Button, PageHeader, StatCard, Tabs, RangeFilter } from '../components/ui'
 import { DataTable } from '../components/DataTable'
@@ -77,7 +78,7 @@ export default function Diesel() {
           { name: 'litres', label: 'Diesel quantity', type: 'number', required: true, suffix: 'litres' },
           { name: 'info', label: '', type: 'info', info: v => <>Diesel in stock: <b>{round2(st.stock + (editing ? editing.litres : 0))} L</b>{n(v.litres) > st.stock + (editing?.litres || 0) && <span className="font-bold text-red-700"> — you are giving more than the stock! Please check.</span>}</> },
           { name: 'date', label: 'Date', type: 'date', required: true }, { name: 'unitId', label: 'Unit', type: 'select', required: true, options: pg.unitOpts },
-          { name: 'driverId', label: 'Driver (optional)', type: 'select', options: v => d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name })) },
+          { name: 'driverId', label: 'Driver (optional)', type: 'select', quickAdd: qaEmployee(d, 'Transport'), options: v => d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name })) },
           { name: 'remarks', label: 'Remarks (optional)' },
         ]}
         onSubmit={v => { const row = { ...v, driverId: v.driverId || undefined }; if (editing) db.update('diesel_entries', editing.id, row, `${v.litres} L diesel`); else db.add('diesel_entries', row, `${v.litres} L diesel`); pg.toast('Diesel entry saved'); setOpen(false) }} />

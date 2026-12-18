@@ -4,6 +4,7 @@ import { BarChart3, Bell, TrendingUp, CalendarDays, BookOpen, Building2, Chevron
 import { useNavigate } from 'react-router-dom'
 import { useAuth, ROLE_LABEL } from '../lib/auth'
 import { useAll } from '../lib/store'
+import { ensureLists } from '../lib/lists'
 import type { ModuleKey } from '../types'
 import { cx, addDays, today, makeRange } from '../lib/utils'
 import type { RangeKey } from '../lib/utils'
@@ -27,7 +28,7 @@ const GROUPS: { key: string; label: string; hint: string; icon: ReactNode; items
   { key: 'insight', label: 'Reports', hint: 'All reports', icon: <BarChart3 size={18} />, items: [
     { to: '/reports', label: 'Reports & Analytics', m: 'reports' } ] },
   { key: 'admin', label: 'Settings', hint: 'Users & backup', icon: <ShieldCheck size={18} />, items: [
-    { to: '/units', label: 'Company & Units', m: 'units' }, { to: '/users', label: 'User Management', m: 'users' },
+    { to: '/units', label: 'Company & Units', m: 'units' }, { to: '/lists', label: 'Dropdown Lists', m: 'units' }, { to: '/users', label: 'User Management', m: 'users' },
     { to: '/backup', label: 'Backup & Restore', m: 'backup' } ] },
 ]
 
@@ -87,6 +88,8 @@ export default function Layout() {
   const range = useMemo(() => makeRange(rangeKey), [rangeKey])
   const myUnits = d.manufacturing_units.filter(u => unitIds.includes(u.id))
   const effective = scope === 'all' || !unitIds.includes(scope) ? 'all' : scope
+  const listsReady = d.dropdown_lists.some(r => r.list === '__seed')
+  useEffect(() => { if (!listsReady) ensureLists() }, [listsReady])
   const company = d.company_settings[0]?.companyName || 'Patidar Stone Manufacturing'
   const alerts = useMemo(() => {
     const t = today()

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { listOpts } from '../lib/lists'
+import { qaCustomer } from '../lib/quickAdd'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, FileText, IndianRupee, Plus, Printer, Clock, CheckCircle2 } from 'lucide-react'
 import { Button, PageHeader, StatCard, Tabs, RangeFilter, StatusBadge } from '../components/ui'
@@ -48,7 +50,7 @@ export function SalesFormModal({ pg, open, onClose, editing, quick }: { pg: Page
         return null
       }}
       fields={[
-        { name: 'customerId', label: 'Customer', type: 'select', required: true, span: 2, options: v => pg.partyOpts(d.customers.filter(c => !c.unitId || c.unitId === v.unitId || pg.inScope(c.unitId)), false) },
+        { name: 'customerId', label: 'Customer', type: 'select', required: true, span: 2, quickAdd: qaCustomer(d), options: v => pg.partyOpts(d.customers.filter(c => !c.unitId || c.unitId === v.unitId || pg.inScope(c.unitId)), false) },
         { name: 'mode', label: 'How do you want to enter?', type: 'select', span: 2, options: [{ value: 'quick', label: 'Quick — only bill number and amount' }, { value: 'detailed', label: 'Detailed — select products, quantity and rate' }] },
         { name: 'invoiceNo', label: 'Bill number', required: true, help: 'Auto number. You can type your own bill number.' }, { name: 'date', label: 'Bill date', type: 'date', required: true },
         { name: 'description', label: 'Bill description', show: v => v.mode === 'quick', span: 2 },
@@ -135,7 +137,7 @@ export default function Sales() {
           defaults: p => ({ unitId: p.defaultUnit, name: '', phone: '', address: '', gstin: '', kind: 'Private Company', creditDays: 15, openingBalance: 0 }),
           fields: p => [
             { name: 'name', label: 'Customer name', required: true, span: 2 }, { name: 'phone', label: 'Mobile', type: 'tel' },
-            { name: 'kind', label: 'Customer type', type: 'select', options: CUSTOMER_TYPES.map(x => ({ value: x, label: x })) },
+            { name: 'kind', label: 'Customer type', type: 'select', listKey: 'customer_types', options: listOpts(p.d, 'customer_types') },
             { name: 'address', label: 'Address', span: 2 }, { name: 'gstin', label: 'GST number (optional)' },
             { name: 'unitId', label: 'Unit', type: 'select', options: [{ value: '', label: 'All units (shared)' }, ...p.unitOpts] },
             { name: 'creditDays', label: 'Credit days', type: 'number', allowZero: true, suffix: 'days', help: 'Due date of bills is set automatically.' },

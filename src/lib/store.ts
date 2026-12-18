@@ -5,7 +5,7 @@ export const COLLECTIONS = [
   'company_settings', 'manufacturing_units', 'users', 'customers', 'suppliers', 'employees', 'contractors',
   'vehicles', 'mining_entries', 'production_entries', 'diesel_entries', 'expense_entries', 'purchase_invoices',
   'sales_invoices', 'payments', 'salary_entries', 'ledger_entries', 'transport_entries', 'product_master',
-  'attachments', 'backup_history', 'audit_log',
+  'attachments', 'backup_history', 'audit_log', 'dropdown_lists',
 ] as const
 export type CName = typeof COLLECTIONS[number]
 
@@ -101,7 +101,7 @@ export interface AllData {
   diesel_entries: T.DieselIssue[]; expense_entries: T.Expense[]; purchase_invoices: T.PurchaseInvoice[]
   sales_invoices: T.SalesInvoice[]; payments: T.Payment[]; salary_entries: T.SalaryEntry[]
   ledger_entries: T.LedgerAdjustment[]; transport_entries: T.TransportEntry[]; product_master: T.Product[]
-  attachments: T.Attachment[]; backup_history: T.BackupRecord[]; audit_log: T.AuditEntry[]
+  attachments: T.Attachment[]; backup_history: T.BackupRecord[]; audit_log: T.AuditEntry[]; dropdown_lists: T.DropdownItem[]
 }
 
 export function exportAll(): Record<string, any[]> {

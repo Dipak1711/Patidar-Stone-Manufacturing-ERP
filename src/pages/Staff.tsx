@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { listOpts } from '../lib/lists'
 import { Banknote, HandCoins, Users as UsersIcon, Wallet } from 'lucide-react'
 import { Badge, Button, PageHeader, StatCard, Tabs, RangeFilter } from '../components/ui'
 import { DataTable } from '../components/DataTable'
@@ -127,7 +128,7 @@ export default function Staff() {
           fields: p => [
             { name: 'name', label: 'Employee name', required: true, span: 2 }, { name: 'phone', label: 'Mobile', type: 'tel' },
             { name: 'unitId', label: 'Unit', type: 'select', required: true, options: p.unitOpts },
-            { name: 'department', label: 'Department', type: 'select', options: DEPTS.map(x => ({ value: x, label: x })) }, { name: 'designation', label: 'Designation / Work', placeholder: 'Driver, Operator, Helper...' },
+            { name: 'department', label: 'Department', type: 'select', listKey: 'departments', options: listOpts(p.d, 'departments') }, { name: 'designation', label: 'Designation / Work', placeholder: 'Driver, Operator, Helper...' },
             { name: 'payType', label: 'How is he/she paid?', type: 'select', required: true, options: Object.entries(PAY_LABEL).map(([value, label]) => ({ value, label })) },
             { name: 'rate', label: 'Rate', type: 'number', allowZero: true, prefix: '₹', help: 'Monthly salary, or rate per ton, or per day. Not needed for Custom.' },
             { name: 'joinDate', label: 'Joining date', type: 'date' },

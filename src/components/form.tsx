@@ -4,8 +4,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, ChevronRight, ClipboardList, FileText, IndianRupee, Layers, Paperclip, Plus, Save, Trash2, X, Search } from 'lucide-react'
 import { Button, Modal, useUi } from './ui'
 import { cx, n } from '../lib/utils'
-import { db, useCollection, StorageFullError } from '../lib/store'
+import { db, useCollection, StorageFullError, CName } from '../lib/store'
 import type { Attachment } from '../types'
+import { addListItem } from '../lib/lists'
 
 export interface Opt { value: string; label: string; sub?: string }
 export interface FieldDef {
@@ -20,46 +21,65 @@ export interface FieldDef {
   prefix?: string; suffix?: string
   lineFields?: FieldDef[]; lineDerive?: (line: any, changed: string, all: any) => any; addLabel?: string; newLine?: () => any
   info?: (v: any) => ReactNode
+  /** a "+" button beside the field: add a new choice to this Settings list without leaving the form */
+  listKey?: string
+  /** a "+" button beside the field: add a new record (operator, truck, customer...) without leaving the form */
+  quickAdd?: QuickAdd
+}
+export interface QuickAdd {
+  title: string; collection: CName
+  fields: { name: string; label: string; type?: 'text' | 'number' | 'tel' | 'select'; required?: boolean; placeholder?: string; options?: Opt[]; init?: string }[]
+  make: (vals: any, form: any) => any
 }
 
-/* ---------- searchable select ---------- */
+/* ---------- searchable select: the field itself is typeable; the list shows all options, narrowing as you type ---------- */
 export function SearchSelect({ value, onChange, options, placeholder = 'Select...', disabled }: { value: string; onChange: (v: string) => void; options: Opt[]; placeholder?: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
+  const [typed, setTyped] = useState(false)
+  const [hi, setHi] = useState(0)
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0, up: false })
-  const btn = useRef<HTMLButtonElement>(null)
+  const wrap = useRef<HTMLDivElement>(null)
+  const inp = useRef<HTMLInputElement>(null)
   const sel = options.find(o => o.value === value)
-  const list = useMemo(() => options.filter(o => (o.label + ' ' + (o.sub || '')).toLowerCase().includes(q.toLowerCase())), [options, q])
+  const list = useMemo(() => (typed && q.trim() ? options.filter(o => (o.label + ' ' + (o.sub || '')).toLowerCase().includes(q.trim().toLowerCase())) : options), [options, q, typed])
   useEffect(() => {
     if (!open) return
-    const r = btn.current!.getBoundingClientRect()
+    const r = wrap.current!.getBoundingClientRect()
     const up = window.innerHeight - r.bottom < 280 && r.top > 280
     setPos({ top: up ? r.top - 4 : r.bottom + 4, left: r.left, width: r.width, up })
     const close = (e: Event) => { if (!(e.target as HTMLElement).closest?.('[data-ss]')) setOpen(false) }
     window.addEventListener('scroll', close, true); window.addEventListener('resize', close as any)
     return () => { window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close as any) }
   }, [open])
+  const pick = (v: string) => { onChange(v); setOpen(false); setTyped(false); setQ(''); inp.current?.blur() }
+  const openList = () => { if (disabled) return; setQ(''); setTyped(false); setHi(Math.max(0, options.findIndex(o => o.value === value))); setOpen(true) }
   return (
     <>
-      <button ref={btn} type="button" disabled={disabled} onClick={() => { setQ(''); setOpen(o => !o) }} className="inp flex items-center justify-between gap-2 text-left">
-        <span className={cx('truncate', !sel && 'text-stone-400')}>{sel ? sel.label : placeholder}</span>
-        <ChevronDown size={16} className="shrink-0 text-stone-400" />
-      </button>
+      <div ref={wrap} className={cx('relative', open && 'z-[82]')}>
+        <input ref={inp} disabled={disabled} autoComplete="off" className="inp !pr-9 cursor-text" placeholder={sel ? sel.label : placeholder}
+          value={open && typed ? q : sel ? sel.label : ''}
+          onFocus={openList} onClick={() => !open && openList()}
+          onChange={e => { setQ(e.target.value); setTyped(true); setHi(0); setOpen(true) }}
+          onKeyDown={e => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi(h => Math.min(list.length - 1, h + 1)) }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(0, h - 1)) }
+            else if (e.key === 'Enter' && open) { e.preventDefault(); if (list[hi]) pick(list[hi].value) }
+            else if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); inp.current?.blur() }
+          }} />
+        <ChevronDown size={16} className={cx('pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition', open && 'rotate-180')} />
+      </div>
       {open && (
         <>
-          <div className="fixed inset-0 z-[80]" onClick={() => setOpen(false)} />
-          <div data-ss className="pop fixed z-[81] overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xl"
+          <div className="fixed inset-0 z-[80]" onClick={() => { setOpen(false); inp.current?.blur() }} />
+          <div data-ss className="pop fixed z-[81] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl ring-4 ring-blue-100/60"
             style={{ left: pos.left, width: pos.width, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}>
-            <div className="flex items-center gap-2 border-b border-stone-100 px-3">
-              <Search size={15} className="text-stone-400" />
-              <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Type to search..." className="w-full py-2.5 text-sm outline-none" />
-            </div>
             <div className="scroll-thin max-h-60 overflow-y-auto py-1">
-              {list.length === 0 && <p className="px-3 py-3 text-sm text-stone-400">Nothing found</p>}
-              {list.map(o => (
-                <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false) }}
-                  className={cx('block w-full px-3 py-2 text-left text-sm hover:bg-amber-50', o.value === value && 'bg-amber-50 font-semibold')}>
-                  {o.label}{o.sub && <span className="ml-2 text-xs text-stone-400">{o.sub}</span>}
+              {list.length === 0 && <p className="px-3 py-3 text-sm text-slate-400">Nothing found</p>}
+              {list.map((o, i) => (
+                <button key={o.value} type="button" onMouseDown={e => e.preventDefault()} onClick={() => pick(o.value)} onMouseEnter={() => setHi(i)}
+                  className={cx('block w-full px-3 py-2 text-left text-sm', i === hi ? 'bg-blue-50' : '', o.value === value && 'font-semibold text-blue-700')}>
+                  {o.label}{o.sub && <span className="ml-2 text-xs text-slate-400">{o.sub}</span>}
                 </button>
               ))}
             </div>
@@ -140,14 +160,10 @@ export function AttachmentButton({ id }: { id?: string }) {
 /* ---------- field renderer ---------- */
 function Control({ f, value, onChange, values }: { f: FieldDef; value: any; onChange: (v: any) => void; values: any }) {
   const ro = typeof f.readOnly === 'function' ? f.readOnly(values) : f.readOnly
-  const opts = typeof f.options === 'function' ? f.options(values) : f.options || []
+  let opts = typeof f.options === 'function' ? f.options(values) : f.options || []
+  if (f.listKey && value && !opts.some(o => o.value === value)) opts = [...opts, { value, label: value }]
   switch (f.type) {
     case 'select':
-      if (opts.length <= 6 && !ro) return (
-        <select className="inp" value={value ?? ''} onChange={e => onChange(e.target.value)}>
-          <option value="">{f.placeholder || 'Select...'}</option>
-          {opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>)
       return <SearchSelect value={value ?? ''} onChange={onChange} options={opts} placeholder={f.placeholder} disabled={!!ro} />
     case 'textarea': return <textarea className="inp" rows={2} value={value ?? ''} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} readOnly={!!ro} />
     case 'file': return <FileField value={value} onChange={onChange} />
@@ -164,14 +180,66 @@ function Control({ f, value, onChange, values }: { f: FieldDef; value: any; onCh
     default: return <input type={f.type === 'tel' ? 'tel' : 'text'} className="inp" value={value ?? ''} placeholder={f.placeholder} onChange={e => onChange(e.target.value)} readOnly={!!ro} />
   }
 }
+/* ---------- "+" beside a dropdown: add a new choice / record on the spot ---------- */
+function PlusButton({ f, values, onAdded }: { f: FieldDef; values: any; onAdded: (v: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [v, setV] = useState<Record<string, string>>({})
+  const [err, setErr] = useState('')
+  const { toast } = useUi()
+  const qa = f.quickAdd
+  const fields = qa ? qa.fields : [{ name: 'value', label: `New ${f.label.replace(/\s*\(.*\)\s*$/, '').toLowerCase()}`, type: 'text' as const, required: true, placeholder: 'Type the name', options: undefined, init: '' }]
+  const start = () => { setV(Object.fromEntries(fields.map(x => [x.name, x.init ?? '']))); setErr(''); setOpen(true) }
+  const save = () => {
+    const miss = fields.find(x => x.required && !String(v[x.name] ?? '').trim())
+    if (miss) { setErr(`Please fill ${miss.label}`); return }
+    try {
+      if (qa) {
+        const row = db.add(qa.collection, qa.make(v, values), qa.title)
+        onAdded(row.id); toast(`${qa.title.replace(/^Add /, '')} added`)
+      } else { onAdded(addListItem(f.listKey!, v.value)); toast('Added to the list') }
+      setOpen(false)
+    } catch (e: any) { setErr(e.message) }
+  }
+  useEffect(() => {   // Esc closes only this small box, not the whole form behind it
+    if (!open) return
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); setOpen(false) } }
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [open])
+  const title = qa ? qa.title : `Add to list`
+  return (
+    <>
+      <button type="button" onClick={start} title={title} aria-label={title}
+        className="flex w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/30 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100"><Plus size={20} /></button>
+      {open && createPortal(
+        <Modal open onClose={() => setOpen(false)} title={qa ? qa.title : `Add ${f.label.replace(/\s*\(.*\)\s*$/, '')}`}
+          footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={save}><Plus size={16} />Add</Button></>}>
+          <div className="grid gap-3 sm:grid-cols-2" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); save() } }}>
+            {fields.map((x, i) => (
+              <div key={x.name} className={fields.length === 1 ? 'sm:col-span-2' : ''}>
+                <label className="lbl">{x.label}{x.required && <span className="text-red-500"> *</span>}</label>
+                {x.type === 'select'
+                  ? <SearchSelect value={v[x.name] ?? ''} onChange={val => setV(o => ({ ...o, [x.name]: val }))} options={x.options || []} />
+                  : <input autoFocus={i === 0} className="inp" inputMode={x.type === 'number' ? 'decimal' : undefined} type={x.type === 'tel' ? 'tel' : 'text'} placeholder={x.placeholder} value={v[x.name] ?? ''}
+                      onChange={e => { const t = e.target.value; if (x.type === 'number' && !/^\d*\.?\d*$/.test(t)) return; setV(o => ({ ...o, [x.name]: t })) }} />}
+              </div>))}
+            {err && <p className="text-sm font-semibold text-red-600 sm:col-span-2">{err}</p>}
+          </div>
+        </Modal>, document.body)}
+    </>
+  )
+}
+
 function Field({ f, values, set }: { f: FieldDef; values: any; set: (name: string, v: any) => void }) {
   if (f.show && !f.show(values)) return null
   if (f.type === 'info') return <div className={cx('rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900', 'sm:col-span-2')}>{f.info?.(values)}</div>
   if (f.type === 'lines') return <LinesField f={f} values={values} set={set} />
   return (
-    <div className={f.span === 2 || f.type === 'textarea' || f.type === 'file' ? 'sm:col-span-2' : ''}>
+    <div className={f.type === 'textarea' || f.type === 'file' ? 'sm:col-span-2' : f.span === 2 ? 'sm:col-span-2 lg:col-span-1' : ''}>
       <label className="lbl">{f.label}{f.required && <span className="text-red-500"> *</span>}</label>
-      <Control f={f} value={values[f.name]} onChange={v => set(f.name, v)} values={values} />
+      {(f.listKey || f.quickAdd) && !(typeof f.readOnly === 'function' ? f.readOnly(values) : f.readOnly)
+        ? <div className="flex items-stretch gap-2"><div className="min-w-0 flex-1"><Control f={f} value={values[f.name]} onChange={v => set(f.name, v)} values={values} /></div><PlusButton f={f} values={values} onAdded={v => set(f.name, v)} /></div>
+        : <Control f={f} value={values[f.name]} onChange={v => set(f.name, v)} values={values} />}
       {f.help && <p className="mt-1 text-xs text-stone-500">{f.help}</p>}
     </div>
   )

@@ -18,6 +18,7 @@ import Reports from './pages/Reports'
 import Units from './pages/Units'
 import Users from './pages/Users'
 import Backup from './pages/Backup'
+import Lists from './pages/Lists'
 import type { ModuleKey } from './types'
 import { EmptyState } from './components/ui'
 import { ReactNode } from 'react'
@@ -50,6 +51,7 @@ export default function App() {
         <Route path="transport/*" element={<Guard m="transport"><Transport /></Guard>} />
         <Route path="reports/*" element={<Guard m="reports"><Reports /></Guard>} />
         <Route path="units/*" element={<Guard m="units"><Units /></Guard>} />
+        <Route path="lists/*" element={<Guard m="units"><Lists /></Guard>} />
         <Route path="users/*" element={<Guard m="users"><Users /></Guard>} />
         <Route path="backup/*" element={<Guard m="backup"><Backup /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />

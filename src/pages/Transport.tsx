@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import type { QuickAdd } from '../components/form'
+import { qaCustomer, qaEmployee, qaVehicle } from '../lib/quickAdd'
 import { Plus, Route, IndianRupee, Clock, Truck } from 'lucide-react'
 import { Button, PageHeader, StatCard, Tabs, RangeFilter } from '../components/ui'
 import { DataTable } from '../components/DataTable'
@@ -16,6 +18,9 @@ import type { Expense, TransportEntry } from '../types'
 export default function Transport() {
   const pg = usePage('transport')
   const { d } = pg
+  // records added from the "+" button here belong to the transport business
+  const tUnit = d.manufacturing_units.find(u => u.type === 'transport')?.id
+  const tq = (q: QuickAdd): QuickAdd => ({ ...q, make: (v, f) => ({ ...q.make(v, f), ...(tUnit ? { unitId: tUnit } : {}) }) })
   const [tab, setTab] = useState<'trips' | 'pending' | 'profit' | 'expenses'>('trips')
   const [range, setRange] = useState(makeRange('month'))
   const [open, setOpen] = useState(false)
@@ -73,9 +78,9 @@ export default function Transport() {
       <FormModal open={open} onClose={() => setOpen(false)} title={editing ? 'Edit Carting Trip' : 'Add Carting Trip'} initial={editing ? { ...editing } : { date: today(), unitId: transportUnit, kind: 'carting', customerId: '', vehicleId: '', driverId: '', from: '', to: '', material: 'Aggregate', tons: 22, trips: 1, rate: 0, amount: 0, remarks: '' }}
         derive={(v, ch) => { const o: any = {}; if (ch === 'vehicleId') o.driverId = d.vehicles.find(x => x.id === v.vehicleId)?.driverId || ''; if (ch !== 'amount') o.amount = round2(n(v.tons) * n(v.trips) * n(v.rate)); return o }}
         fields={[
-          { name: 'customerId', label: 'Customer', type: 'select', required: true, span: 2, options: pg.partyOpts(d.customers) },
-          { name: 'vehicleId', label: 'Vehicle', type: 'select', required: true, options: d.vehicles.filter(v => isCart(v) && pg.inScope(v.unitId)).map(v => ({ value: v.id, label: v.regNo })) },
-          { name: 'driverId', label: 'Driver', type: 'select', options: d.employees.filter(e => pg.inScope(e.unitId)).map(e => ({ value: e.id, label: e.name })) },
+          { name: 'customerId', label: 'Customer', type: 'select', required: true, span: 2, quickAdd: qaCustomer(d), options: pg.partyOpts(d.customers) },
+          { name: 'vehicleId', label: 'Vehicle', type: 'select', required: true, quickAdd: tq(qaVehicle(d, 'Carting')), options: d.vehicles.filter(v => isCart(v) && pg.inScope(v.unitId)).map(v => ({ value: v.id, label: v.regNo })) },
+          { name: 'driverId', label: 'Driver', type: 'select', quickAdd: tq(qaEmployee(d, 'Transport')), options: d.employees.filter(e => pg.inScope(e.unitId)).map(e => ({ value: e.id, label: e.name })) },
           { name: 'from', label: 'From', required: true }, { name: 'to', label: 'To', required: true }, { name: 'material', label: 'Material' },
           { name: 'trips', label: 'Trips', type: 'number', required: true }, { name: 'tons', label: 'Tons per trip', type: 'number', required: true }, { name: 'rate', label: 'Rate per ton', type: 'number', required: true, prefix: '₹' },
           { name: 'amount', label: 'Carting charges (auto, you can change)', type: 'number', required: true, prefix: '₹' },

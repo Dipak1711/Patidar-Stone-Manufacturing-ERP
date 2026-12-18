@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { listOpts } from '../lib/lists'
+import { qaContractor, qaVehicle } from '../lib/quickAdd'
 import { Plus, Pickaxe, Scale, IndianRupee, Hammer } from 'lucide-react'
 import { Button, PageHeader, StatCard, Tabs, RangeFilter } from '../components/ui'
 import { DataTable } from '../components/DataTable'
@@ -97,7 +99,7 @@ export default function Mining() {
           fields: p => [
             { name: 'name', label: 'Contractor / Team Name', required: true, span: 2 }, { name: 'phone', label: 'Mobile', type: 'tel' },
             { name: 'unitId', label: 'Unit', type: 'select', required: true, options: p.unitOpts },
-            { name: 'work', label: 'Type of Work', type: 'select', options: ['Mining', 'Drilling & Blasting', 'Loading', 'Other'].map(x => ({ value: x, label: x })) },
+            { name: 'work', label: 'Type of Work', type: 'select', listKey: 'work_types', options: listOpts(p.d, 'work_types') },
             { name: 'rate', label: 'Production Rate', type: 'number', prefix: '₹', suffix: '/ton', allowZero: true },
             { name: 'drillingRate', label: 'Drilling Rate', type: 'number', prefix: '₹', suffix: '/ton', allowZero: true },
             { name: 'blastingRate', label: 'Blasting Rate', type: 'number', prefix: '₹', suffix: '/ton', allowZero: true },
@@ -121,16 +123,16 @@ export default function Mining() {
           return o
         }}
         fields={[
-          { name: 'contractorId', label: 'Contractor / Team', type: 'select', required: true, span: 2, options: v => d.contractors.filter(c => c.unitId === v.unitId).map(c => ({ value: c.id, label: c.name, sub: c.work })) },
+          { name: 'contractorId', label: 'Contractor / Team', type: 'select', required: true, span: 2, quickAdd: qaContractor(d), options: v => d.contractors.filter(c => c.unitId === v.unitId).map(c => ({ value: c.id, label: c.name, sub: c.work })) },
           { name: 'tons', label: 'Tons excavated', type: 'number', required: true, suffix: 'tons' },
           { name: 'slipNo', label: 'Weighment slip no.', placeholder: 'Weighbridge slip number' },
           { name: 'rate', label: 'Production rate', type: 'number', prefix: '₹', suffix: '/ton', allowZero: true },
           { name: 'drillingRate', label: 'Drilling rate', type: 'number', prefix: '₹', suffix: '/ton', allowZero: true },
           { name: 'blastingRate', label: 'Blasting rate', type: 'number', prefix: '₹', suffix: '/ton', allowZero: true },
-          { name: 'material', label: 'Material', type: 'select', options: MATERIALS.map(x => ({ value: x, label: x })) },
+          { name: 'material', label: 'Material', type: 'select', listKey: 'materials', options: listOpts(d, 'materials') },
           { name: 'info', label: '', type: 'info', info: v => <>Production {money(n(v.prodAmount))} + Drilling {money(n(v.drillAmount))} + Blasting {money(n(v.blastAmount))} = <b className="text-lg">{money(n(v.amount))}</b></> },
           { name: 'date', label: 'Date', type: 'date', required: true }, { name: 'unitId', label: 'Unit', type: 'select', required: true, options: pg.unitOpts },
-          { name: 'vehicleId', label: 'Truck (optional)', type: 'select', options: v => d.vehicles.filter(x => x.unitId === v.unitId).map(x => ({ value: x.id, label: x.regNo })) },
+          { name: 'vehicleId', label: 'Truck (optional)', type: 'select', quickAdd: qaVehicle(d), options: v => d.vehicles.filter(x => x.unitId === v.unitId).map(x => ({ value: x.id, label: x.regNo })) },
           { name: 'remarks', label: 'Remarks (optional)' },
         ]}
         onSubmit={v => {

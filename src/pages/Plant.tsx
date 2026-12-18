@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { listOpts } from '../lib/lists'
+import { qaEmployee } from '../lib/quickAdd'
 import { Plus, Factory, PackageCheck, Percent } from 'lucide-react'
 import { Button, PageHeader, StatCard, Tabs, RangeFilter } from '../components/ui'
 import { DataTable } from '../components/DataTable'
@@ -84,12 +86,12 @@ export default function Plant() {
         validate={v => (v.totalOutput > v.rawTons * 1.02 ? 'Finished output is more than the raw material received. Please check the tons.' : null)}
         fields={[
           { name: 'rawTons', label: 'Raw material received', type: 'number', required: true, suffix: 'tons', span: 1 },
-          { name: 'machine', label: 'Machine / Plant', type: 'select', options: ['Crusher Line A', 'Crusher Line B', 'Cone Crusher', 'Jaw Crusher', 'VSI / Sand Plant'].map(x => ({ value: x, label: x })) },
+          { name: 'machine', label: 'Machine / Plant', type: 'select', listKey: 'machines', options: listOpts(d, 'machines') },
           { name: 'outputs', label: 'Finished products made (tons)', type: 'lines', addLabel: 'Add another product', required: true, newLine: () => ({ productId: '', qty: '' }),
             lineFields: [{ name: 'productId', label: 'Product', type: 'select', options: d.product_master.map(p => ({ value: p.id, label: p.name })) }, { name: 'qty', label: 'Tons', type: 'number', suffix: 'T' }] },
           { name: 'info', label: '', type: 'info', info: v => <>Total finished output: <b className="text-lg">{tonsFmt(n(v.totalOutput))}</b>{n(v.rawTons) > 0 && <> · Yield {round2((n(v.totalOutput) / n(v.rawTons)) * 100)}%</>}</> },
           { name: 'date', label: 'Date', type: 'date', required: true }, { name: 'unitId', label: 'Unit', type: 'select', required: true, options: pg.unitOpts },
-          { name: 'operatorId', label: 'Operator', type: 'select', options: v => d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name, sub: e.designation })) },
+          { name: 'operatorId', label: 'Operator', type: 'select', quickAdd: qaEmployee(d, 'Plant'), options: v => d.employees.filter(e => e.unitId === v.unitId).map(e => ({ value: e.id, label: e.name, sub: e.designation })) },
           { name: 'remarks', label: 'Remarks (optional)' },
         ]}
         onSubmit={v => {

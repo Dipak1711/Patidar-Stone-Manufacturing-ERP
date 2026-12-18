@@ -95,3 +95,6 @@ export type ModuleKey =
   | 'sales' | 'purchases' | 'payments' | 'accounting' | 'transport' | 'reports'
   | 'units' | 'users' | 'backup'
 export type Permissions = Partial<Record<ModuleKey, Partial<Record<Action, boolean>>>>
+
+/** one entry of a manageable dropdown list (Machines, Materials, Departments...) */
+export interface DropdownItem extends Base { list: string; value: string }
