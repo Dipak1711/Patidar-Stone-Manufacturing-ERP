@@ -8,13 +8,13 @@ import { cx, makeRange, DateRange, RangeKey } from '../lib/utils'
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'success'
 export function Button({ variant = 'primary', size = 'md', className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' }) {
   const v: Record<Variant, string> = {
-    primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm',
-    secondary: 'bg-white text-stone-700 border border-stone-300 hover:bg-stone-50',
+    primary: 'bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-[0_8px_18px_rgba(37,99,235,.28)] hover:from-blue-600 hover:to-blue-700',
+    secondary: 'border border-slate-200 bg-white text-slate-800 shadow-[0_4px_12px_rgba(15,31,71,.07)] hover:bg-slate-50',
     danger: 'bg-red-600 text-white hover:bg-red-700',
     success: 'bg-emerald-600 text-white hover:bg-emerald-700',
     ghost: 'text-stone-600 hover:bg-stone-100',
   }
-  const s = { sm: 'px-2.5 py-1.5 text-xs min-h-8', md: 'px-4 py-2 text-sm min-h-11', lg: 'px-5 py-3 text-base min-h-12' }[size]
+  const s = { sm: 'px-2.5 py-1.5 text-xs min-h-8', md: 'px-5 py-2.5 text-[15px] min-h-12 rounded-xl', lg: 'px-6 py-3 text-base min-h-12 rounded-xl' }[size]
   return <button type="button" {...p} className={cx('inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed', v[variant], s, className)} />
 }
 
@@ -58,10 +58,10 @@ export function PageHeader({ title, actions }: { title: string; subtitle?: strin
   const icon = ITEM_ICON[key]?.[0]
   return (
     <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3 pt-1.5 no-print">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#16264f] to-[#0b1630] text-white shadow-lg shadow-slate-900/25 [&>svg]:h-6 [&>svg]:w-6">{icon ?? <ClipboardIcon />}</span>
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 ring-1 ring-blue-100 [&>svg]:h-6 [&>svg]:w-6">{icon ?? <ClipboardIcon />}</span>
       <div className="min-w-0 flex-1">
         {GROUP_LABEL[key] && <p className="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[.22em] text-slate-500"><span className="h-[3px] w-9 rounded-full bg-blue-500" />{GROUP_LABEL[key]}</p>}
-        <h1 className="truncate text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[28px]">{title}</h1>
+        <h1 className="truncate text-2xl font-bold leading-tight tracking-tight text-slate-800">{title}</h1>
       </div>
       <div className="flex flex-wrap gap-2">{actions}</div>
     </div>
@@ -92,6 +92,9 @@ const STAT: Record<StatTone, { card: string; chip: string }> = {
   violet: { card: 'from-violet-100/80 via-violet-50/60 to-white border-violet-100', chip: 'text-violet-600 border-violet-200' },
   indigo: { card: 'from-indigo-100/80 via-indigo-50/60 to-white border-indigo-100', chip: 'text-indigo-600 border-indigo-200' },
 }
+/** overview numbers: whole figures only (no decimals) */
+const overview = (v: string) => v.replace(/(\d[\d,]*)\.(\d+)/g, (_, a, b) => Math.round(parseFloat(a.replace(/,/g, '') + '.' + b)).toLocaleString('en-IN'))
+
 export function StatCard({ label, value, sub, icon, tone = 'amber', onClick }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; tone?: StatTone; onClick?: () => void }) {
   const t = STAT[tone] ?? STAT.amber
   return (
@@ -99,8 +102,8 @@ export function StatCard({ label, value, sub, icon, tone = 'amber', onClick }: {
       <div className="flex items-center gap-3">
         {icon && <div className={cx('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-white/80 shadow-sm backdrop-blur', t.chip)}>{icon}</div>}
         <div className="min-w-0">
-          <p className="truncate text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">{value}</p>
-          <p className="text-[13px] font-semibold leading-tight text-slate-600">{label}</p>
+          <p className="truncate text-[22px] font-semibold leading-tight text-slate-800">{typeof value === 'string' ? overview(value) : value}</p>
+          <p className="text-[13px] font-medium leading-tight text-slate-500">{label}</p>
         </div>
       </div>
       {sub && <p className="mt-1.5 text-xs text-slate-500">{sub}</p>}
