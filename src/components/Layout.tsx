@@ -1,4 +1,4 @@
-import { ReactNode, useMemo, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BarChart3, Bell, TrendingUp, CalendarDays, BookOpen, Building2, ChevronDown, ChevronRight, DatabaseBackup, Factory, FileText, HandCoins, LayoutDashboard, LogOut, Menu, Package, Pickaxe, Route, ShieldCheck, Truck, Users, Wallet, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -9,22 +9,24 @@ import { cx, addDays, today, makeRange } from '../lib/utils'
 import type { RangeKey } from '../lib/utils'
 import { dieselStats, pendingPurchases, pendingSales } from '../lib/calc'
 
-const NAV: { to: string; label: string; icon: ReactNode; m: ModuleKey }[] = [
-  { to: '/', label: 'Dashboard', icon: <LayoutDashboard size={18} />, m: 'dashboard' },
-  { to: '/units', label: 'Company & Units', icon: <Building2 size={18} />, m: 'units' },
-  { to: '/mining', label: 'Mining Management', icon: <Pickaxe size={18} />, m: 'mining' },
-  { to: '/plant', label: 'Production Management', icon: <Factory size={18} />, m: 'plant' },
-  { to: '/vehicles', label: 'Vehicle & Diesel', icon: <Truck size={18} />, m: 'vehicles' },
-  { to: '/staff', label: 'Staff & Salary', icon: <Users size={18} />, m: 'staff' },
-  { to: '/expenses', label: 'Daily Expenses', icon: <Wallet size={18} />, m: 'expenses' },
-  { to: '/purchases', label: 'Purchase & Suppliers', icon: <Package size={18} />, m: 'purchases' },
-  { to: '/sales', label: 'Sales & Customers', icon: <FileText size={18} />, m: 'sales' },
-  { to: '/accounting', label: 'Accounting & Ledgers', icon: <BookOpen size={18} />, m: 'accounting' },
-  { to: '/payments', label: 'Payments', icon: <HandCoins size={18} />, m: 'payments' },
-  { to: '/transport', label: 'Transportation', icon: <Route size={18} />, m: 'transport' },
-  { to: '/reports', label: 'Reports & Analytics', icon: <BarChart3 size={18} />, m: 'reports' },
-  { to: '/users', label: 'User Management', icon: <ShieldCheck size={18} />, m: 'users' },
-  { to: '/backup', label: 'Backup & Restore', icon: <DatabaseBackup size={18} />, m: 'backup' },
+type NavItem = { to: string; label: string; m: ModuleKey; icon?: ReactNode }
+const GROUPS: { key: string; label: string; hint: string; icon: ReactNode; items: NavItem[] }[] = [
+  { key: 'ops', label: 'Operations', hint: 'Mine, plant, trucks', icon: <Factory size={18} />, items: [
+    { to: '/mining', label: 'Mining', m: 'mining' }, { to: '/plant', label: 'Plant Production', m: 'plant' },
+    { to: '/vehicles', label: 'Trucks & Trips', m: 'vehicles' }, { to: '/diesel', label: 'Diesel Stock & Issue', m: 'diesel' },
+    { to: '/transport', label: 'Transport / Carting', m: 'transport' } ] },
+  { key: 'trade', label: 'Sales & Purchase', hint: 'Bills & parties', icon: <FileText size={18} />, items: [
+    { to: '/sales', label: 'Sales & Customers', m: 'sales' }, { to: '/purchases', label: 'Purchase & Suppliers', m: 'purchases' } ] },
+  { key: 'money', label: 'Money', hint: 'Cash & ledgers', icon: <Wallet size={18} />, items: [
+    { to: '/expenses', label: 'Daily Expenses', m: 'expenses' }, { to: '/payments', label: 'Payments', m: 'payments' },
+    { to: '/accounting', label: 'Accounts & Ledgers', m: 'accounting' } ] },
+  { key: 'people', label: 'People', hint: 'Staff & salary', icon: <Users size={18} />, items: [
+    { to: '/staff', label: 'Staff & Salary', m: 'staff' } ] },
+  { key: 'insight', label: 'Reports', hint: 'All reports', icon: <BarChart3 size={18} />, items: [
+    { to: '/reports', label: 'Reports & Analytics', m: 'reports' } ] },
+  { key: 'admin', label: 'Settings', hint: 'Users & backup', icon: <ShieldCheck size={18} />, items: [
+    { to: '/units', label: 'Company & Units', m: 'units' }, { to: '/users', label: 'User Management', m: 'users' },
+    { to: '/backup', label: 'Backup & Restore', m: 'backup' } ] },
 ]
 
 export function Skyline({ className }: { className?: string }) {
@@ -77,21 +79,38 @@ export default function Layout() {
   }, [d, scopeFn])
   const initials = (user?.name || 'U').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
 
-  const sub: Record<string, { to: string; label: string; m: ModuleKey }[]> = {
-    '/vehicles': [{ to: '/vehicles', label: 'Trucks & Trips', m: 'vehicles' }, { to: '/diesel', label: 'Diesel Stock & Issue', m: 'diesel' }],
-  }
+  const groupOf = (path: string) => GROUPS.find(g => g.items.some(it => it.to !== '/' && path.startsWith(it.to)))?.key ?? ''
+  const [openGroup, setOpenGroup] = useState(groupOf(loc.pathname))
+  useEffect(() => { const g = groupOf(loc.pathname); if (g) setOpenGroup(g) }, [loc.pathname])
   const links = (
-    <nav className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 py-2 scroll-thin">
-      {NAV.filter(i => can(i.m)).map(i => {
-        const kids = (sub[i.to] || []).filter(k => can(k.m))
-        const group = kids.some(k => loc.pathname.startsWith(k.to))
+    <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 py-2 scroll-thin">
+      {can('dashboard') && (
+        <NavLink to="/" end onClick={() => setOpen(false)} className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] font-bold transition', isActive ? 'bg-blue-500 text-white shadow-lg shadow-blue-950/40' : 'text-slate-100 hover:bg-white/10')}>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15"><LayoutDashboard size={18} /></span>Dashboard
+        </NavLink>
+      )}
+      <p className="px-2.5 pb-0.5 pt-2.5 text-[10.5px] font-bold uppercase tracking-wider text-blue-300/70">Sections</p>
+      {GROUPS.map(g => {
+        const items = g.items.filter(it => can(it.m))
+        if (!items.length) return null
+        const current = groupOf(loc.pathname) === g.key
+        const expanded = openGroup === g.key
         return (
-          <div key={i.to}>
-            <NavLink to={i.to} end={i.to === '/'} onClick={() => setOpen(false)}
-              className={({ isActive }) => cx('flex items-center gap-2.5 rounded-xl px-2.5 py-[7px] text-[12.5px] font-semibold leading-tight whitespace-nowrap [&>svg]:shrink-0 transition', isActive || group ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-900/40' : 'text-slate-200 hover:bg-white/10')}>
-              {i.icon}<span className="flex-1">{i.label}</span>{i.to !== '/' && <ChevronRight size={15} className={cx('opacity-60 transition', group && 'rotate-90')} />}
-            </NavLink>
-            {group && <div className="ml-9 mt-1 space-y-0.5 border-l border-white/15 pl-3">{kids.map(k => <NavLink key={k.to} to={k.to} onClick={() => setOpen(false)} className={({ isActive }) => cx('block rounded-lg px-2 py-1.5 text-[13px] font-semibold', isActive ? 'text-white' : 'text-blue-200 hover:text-white')}>{k.label}</NavLink>)}</div>}
+          <div key={g.key}>
+            <button onClick={() => setOpenGroup(expanded ? '' : g.key)} aria-expanded={expanded}
+              className={cx('flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition', current ? 'bg-white/10' : 'hover:bg-white/5')}>
+              <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition', current ? 'bg-blue-500 text-white' : 'bg-white/10 text-blue-100')}>{g.icon}</span>
+              <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold leading-tight text-white">{g.label}</span><span className="block truncate text-[10.5px] leading-tight text-blue-200/70">{g.hint}</span></span>
+              <ChevronDown size={15} className={cx('shrink-0 text-blue-200/70 transition', expanded && 'rotate-180')} />
+            </button>
+            {expanded && (
+              <div className="pop ml-[26px] mt-0.5 space-y-0.5 border-l border-white/15 pb-1 pl-3">
+                {items.map(it => (
+                  <NavLink key={it.to} to={it.to} onClick={() => setOpen(false)}
+                    className={({ isActive }) => cx('block rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition', isActive ? 'bg-blue-500 text-white shadow' : 'text-blue-100 hover:bg-white/10 hover:text-white')}>{it.label}</NavLink>
+                ))}
+              </div>
+            )}
           </div>
         )
       })}
@@ -105,7 +124,7 @@ export default function Layout() {
     </div>
   )
   const side = 'bg-gradient-to-b from-[#0b2a5b] via-[#0a2149] to-[#081a3a]'
-  const signOut = <div className="relative h-[clamp(5.5rem,16vh,10rem)] shrink-0 overflow-hidden"><img src={`${import.meta.env.BASE_URL}img/sidebar-art.jpg`} alt="" className="absolute inset-0 h-full w-full object-cover object-bottom" /><div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#081a3a] to-transparent" /></div>
+  const signOut = <div className="relative h-[clamp(5.5rem,16vh,10rem)] shrink-0 overflow-hidden"><img src={`${import.meta.env.BASE_URL}img/sidebar-art.jpg`} alt="" className="absolute inset-0 h-full w-full object-cover object-center" /><div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-[#081a3a] to-transparent" /></div>
   const bottom = [
     { to: '/', label: 'Home', icon: <LayoutDashboard size={18} />, m: 'dashboard' as ModuleKey },
     { to: '/expenses', label: 'Expense', icon: <Wallet size={18} />, m: 'expenses' as ModuleKey },
@@ -155,7 +174,7 @@ export default function Layout() {
             </div>
           </div>
         </header>
-        {loc.pathname === '/' && (
+        {(
           <div className="relative z-10 mx-3 mt-3 flex min-h-[64px] flex-wrap items-center gap-4 overflow-hidden rounded-2xl px-4 py-1.5 text-white shadow-[0_4px_14px_rgba(15,31,71,.18)] sm:mx-4 sm:px-5" style={{ background: 'linear-gradient(90deg,#0b2a5b 0%,#0b2a5b 30%,rgba(11,42,91,.6) 42%,rgba(11,42,91,.12) 62%,rgba(11,42,91,.18) 100%)' }}>
             <TrendingUp size={34} className="shrink-0" />
             <div className="min-w-0 flex-1"><h1 className="text-lg font-extrabold sm:text-xl">Stone Crusher & Aggregate Manufacturing</h1><p className="text-sm text-blue-100">Grow Stronger&nbsp; • &nbsp;Track Better&nbsp; • &nbsp;Manage Smarter</p></div>
