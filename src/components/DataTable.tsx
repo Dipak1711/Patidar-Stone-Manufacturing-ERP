@@ -240,12 +240,13 @@ export function DataTable<T>(p: Props<T>) {
               </select>
             </label>
           </div>
-          <div className="flex items-center gap-1">
-            <button disabled={page === 0} onClick={() => setPage(page - 1)} className="flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft size={14} />Prev</button>
+          <div className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-start">
+            <button disabled={page === 0} onClick={() => setPage(page - 1)} className="flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:px-2"><ChevronLeft size={14} />Prev</button>
+            <span className="text-xs font-semibold text-slate-600 sm:hidden">Page {page + 1} of {pages}</span>
             {pageList(page, pages).map((x, i) => x === -1
-              ? <span key={i} className="px-1 text-slate-400">…</span>
-              : <button key={i} onClick={() => setPage(x)} className={cx('h-8 min-w-8 rounded-lg px-2 text-xs font-bold', x === page ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700')}>{x + 1}</button>)}
-            <button disabled={page >= pages - 1} onClick={() => setPage(page + 1)} className="flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40">Next<ChevronRight size={14} /></button>
+              ? <span key={i} className="hidden px-1 text-slate-400 sm:inline">…</span>
+              : <button key={i} onClick={() => setPage(x)} className={cx('hidden h-8 min-w-8 rounded-lg px-2 text-xs font-bold sm:block', x === page ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700')}>{x + 1}</button>)}
+            <button disabled={page >= pages - 1} onClick={() => setPage(page + 1)} className="flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:px-2">Next<ChevronRight size={14} /></button>
           </div>
         </div>
       )}
