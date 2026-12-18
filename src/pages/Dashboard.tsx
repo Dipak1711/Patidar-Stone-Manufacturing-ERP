@@ -33,7 +33,7 @@ const shortDate = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateStrin
 function Spark({ data, color }: { data: number[]; color: string }) {
   const max = Math.max(...data, 1), w = 100, h = 30
   const pts = data.map((v, i) => `${(i / Math.max(data.length - 1, 1)) * w},${h - 3 - (v / max) * (h - 8)}`).join(' ')
-  return <svg viewBox={`0 0 ${w} ${h}`} className="h-6 w-16" preserveAspectRatio="none"><polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  return <svg viewBox={`0 0 ${w} ${h}`} className="h-6 w-11 shrink-0" preserveAspectRatio="none"><polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }
 
 export default function Dashboard() {
@@ -166,12 +166,18 @@ export default function Dashboard() {
   return (
     <div className="flex min-h-full flex-col gap-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {kpis.map(c => (
-          <button key={c.k} onClick={() => nav(c.go)} className={cx('rounded-2xl border border-slate-200/80 bg-white px-3.5 py-1.5 text-left shadow-[0_2px_8px_rgba(15,31,71,.06)] transition hover:-translate-y-px hover:shadow-md', c.bg)}>
-            <div className="flex items-center gap-3"><span className={cx('shrink-0', c.ic)}>{c.icon}</span><div className="min-w-0"><p className="truncate text-xl font-extrabold leading-tight text-slate-900">{c.fmt(c.now)}</p><p className={cx('whitespace-nowrap text-[11.5px] font-medium leading-tight', c.lb)}>{c.label}</p></div></div>
-            <div className="mt-1 flex items-end justify-between"><span className={cx('flex items-center gap-0.5 text-sm font-bold', c.pct === null ? 'text-slate-400' : c.pct >= 0 ? 'text-emerald-600' : 'text-red-600')}>{c.pct === null ? '—' : <>{c.pct >= 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}{Math.abs(Math.round(c.pct))}%</>}</span><Spark data={c.series} color={c.sp} /></div>
-          </button>
-        ))}
+        {kpis.map(c => {
+          const bad = c.pct !== null && (c.k === 'exp' || c.k === 'diesel' ? c.pct > 0 : c.pct < 0)
+          return (
+            <button key={c.k} onClick={() => nav(c.go)} title={`${c.label}: compared with the previous day`} className={cx('rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2 text-left shadow-[0_2px_8px_rgba(15,31,71,.06)] transition hover:-translate-y-px hover:shadow-md', c.bg)}>
+              <div className="flex items-center justify-between gap-2"><p className="truncate text-[12px] font-semibold leading-tight text-slate-500">{c.label}</p><span className={cx('shrink-0 [&>svg]:h-4 [&>svg]:w-4', c.ic.replace('p-1.5', 'p-1.5'))}>{c.icon}</span></div>
+              <div className="flex items-end justify-between gap-1"><p className="whitespace-nowrap text-[20px] font-extrabold leading-tight text-slate-900">{c.fmt(c.now)}</p><Spark data={c.series} color={c.sp} /></div>
+              <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                {c.pct === null ? <span className="text-slate-400">No earlier data</span> : <><span className={cx('flex items-center gap-0.5 rounded-full px-1.5 py-px font-bold', bad ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700')}>{c.pct >= 0 ? <ArrowUp size={11} /> : <ArrowDown size={11} />}{Math.abs(Math.round(c.pct))}%</span><span className="text-slate-400">vs yesterday</span></>}
+              </div>
+            </button>
+          )
+        })}
       </div>
 
 
