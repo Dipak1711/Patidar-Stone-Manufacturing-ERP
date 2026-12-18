@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Banknote, ReceiptText, Settings, BarChart3, Bell, TrendingUp, CalendarDays, BookOpen, Building2, ChevronDown, ChevronRight, Briefcase, Calculator, Crown, DatabaseBackup, Factory, Fuel, HardHat, FileText, HandCoins, LayoutDashboard, LogOut, Menu, Package, Pickaxe, Route, ShieldCheck, Truck, Users, Wallet, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -89,6 +89,13 @@ export default function Layout() {
   const range = useMemo(() => makeRange(rangeKey), [rangeKey])
   const myUnits = d.manufacturing_units.filter(u => unitIds.includes(u.id))
   const effective = scope === 'all' || !unitIds.includes(scope) ? 'all' : scope
+  const mainRef = useRef<HTMLElement>(null)
+  // every page (and every form) opens at its top
+  useEffect(() => {
+    const top = () => { mainRef.current?.scrollTo(0, 0); document.querySelectorAll('#form-root > div').forEach(el => el.scrollTo(0, 0)) }
+    top(); const t = setTimeout(top, 60)
+    return () => clearTimeout(t)
+  }, [loc.pathname, loc.search])
   const listsReady = d.dropdown_lists.some(r => r.list === '__seed')
   useEffect(() => { if (!listsReady) ensureLists() }, [listsReady])
   const company = d.company_settings[0]?.companyName || 'Patidar Stone Manufacturing'
@@ -212,7 +219,7 @@ export default function Layout() {
           </div>
         </header>
         </div>
-        <div className="relative flex min-h-0 flex-1 flex-col"><main className="scroll-thin flex-1 overflow-y-auto p-3 pb-24 sm:p-4 sm:pt-2.5 lg:pb-3"><RangeSlotCtx.Provider value={{ slot: rangeSlot, setSlot: setRangeSlot }}><Outlet context={{ range }} /></RangeSlotCtx.Provider></main><div id="form-root" /></div>
+        <div className="relative flex min-h-0 flex-1 flex-col"><main ref={mainRef} className="scroll-thin flex-1 overflow-y-auto p-3 pb-24 sm:p-4 sm:pt-2.5 lg:pb-3"><RangeSlotCtx.Provider value={{ slot: rangeSlot, setSlot: setRangeSlot }}><Outlet context={{ range }} /></RangeSlotCtx.Provider></main><div id="form-root" /></div>
         <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white lg:hidden no-print">
           {bottom.filter(b => can(b.m)).map(b => (
             <NavLink key={b.to} to={b.to} end={b.to === '/'} className={({ isActive }) => cx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold', isActive ? 'text-blue-700' : 'text-slate-500')}>{b.icon}{b.label}</NavLink>
