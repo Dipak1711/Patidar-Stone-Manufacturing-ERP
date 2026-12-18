@@ -1,5 +1,5 @@
 import { ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Pencil, Printer, Search, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Download, Pencil, Printer, Search, Trash2 } from 'lucide-react'
 import { Button, EmptyState, RangeSlotCtx } from './ui'
 import { cx, download, toCSV } from '../lib/utils'
 
@@ -34,6 +34,7 @@ export function DataTable<T>(p: Props<T>) {
   const [size, setSize] = useState(p.pageSize || 10)
   const val = (c: Col<T>, r: T): string | number => c.value ? c.value(r) : ((r as any)[c.key] ?? '')
   // automatic column filters: columns with a few repeating text values (Unit, Machine, Operator...) get a dropdown
+  const [openRows, setOpenRows] = useState<Set<string>>(new Set())
   const [colFilter, setColFilter] = useState<Record<string, string>>({})
   const facets = useMemo(() => {
     if (p.filters || p.hideTools) return []
@@ -130,13 +131,30 @@ export function DataTable<T>(p: Props<T>) {
                     <div className="min-w-0 text-[15px] font-bold text-slate-900">{head.render ? head.render(r) : String(val(head, r))}</div>
                     {hasActions && actions}
                   </div>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-                    {rest.filter(c => !c.hideMobile && String(val(c, r)).trim() !== '' && String(val(c, r)) !== '—').map(c => (
-                      <div key={c.key} className="min-w-0">
+                  {(() => {
+                    const cols = rest.filter(c => !c.hideMobile && String(val(c, r)).trim() !== '' && String(val(c, r)) !== '—')
+                    const txt = (c: typeof cols[number]) => String(val(c, r))
+                    const total = [...cols].reverse().find(c => c.align === 'right')
+                    const main = cols.filter(c => c !== total && c.align !== 'right' && txt(c).length <= 22).slice(0, 2)
+                    if (total) main.push(total)
+                    const more = cols.filter(c => !main.includes(c))
+                    const isOpen = openRows.has(p.rowKey(r))
+                    const cell = (c: typeof cols[number]) => (
+                      <div key={c.key} className={cx('min-w-0', txt(c).length > 28 && 'col-span-full')}>
                         <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{c.label}</dt>
-                        <dd className="break-words text-[13.5px] font-medium text-slate-800">{c.render ? c.render(r) : String(val(c, r))}</dd>
-                      </div>))}
-                  </dl>
+                        <dd className="break-words text-[13.5px] font-medium text-slate-800">{c.render ? c.render(r) : txt(c)}</dd>
+                      </div>)
+                    return (
+                      <>
+                        <dl className="grid grid-cols-3 gap-x-3">{main.map(cell)}</dl>
+                        {more.length > 0 && (
+                          <>
+                            {isOpen && <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-100 pt-2.5">{more.map(cell)}</dl>}
+                            <button type="button" onClick={e => { e.stopPropagation(); setOpenRows(o => { const n = new Set(o); const k = p.rowKey(r); n.has(k) ? n.delete(k) : n.add(k); return n }) }}
+                              className="flex items-center gap-1 text-xs font-bold text-blue-600">{isOpen ? 'Hide details' : 'More details'}<ChevronDown size={14} className={cx('transition', isOpen && 'rotate-180')} /></button>
+                          </>)}
+                      </>)
+                  })()}
                 </div>)
             })}
           </div>)}
