@@ -168,7 +168,7 @@ export default function Layout() {
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="relative shrink-0 bg-[#f1f6fd] no-print">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden"><div className="absolute right-0 top-0 hidden h-[138px] w-[55%] max-w-[900px] bg-cover bg-right sm:block" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}img/hero-bg.jpg)`, maskImage: 'linear-gradient(90deg,transparent,black 14%)', WebkitMaskImage: 'linear-gradient(90deg,transparent,black 14%)' }} /></div>
+          <div className="pointer-events-none absolute inset-0 overflow-hidden"><div className="absolute right-0 top-0 hidden h-[138px] w-full bg-cover bg-center sm:block" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}img/hero-bg.jpg)`, maskImage: 'linear-gradient(90deg,transparent 18%,black 52%)', WebkitMaskImage: 'linear-gradient(90deg,transparent 18%,black 52%)' }} /></div>
         <header className="relative z-20 flex h-[60px] items-center gap-3 px-3 sm:px-4">
           <button className="relative rounded-xl bg-white p-2.5 shadow-sm hover:bg-slate-50" onClick={() => setOpen(true)} aria-label="Menu"><Menu size={22} /></button>
           <div className="relative min-w-0">
