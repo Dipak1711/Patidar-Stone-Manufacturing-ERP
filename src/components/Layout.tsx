@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, Bell, TrendingUp, CalendarDays, BookOpen, Building2, ChevronDown, ChevronRight, DatabaseBackup, Factory, Fuel, FileText, HandCoins, LayoutDashboard, LogOut, Menu, Package, Pickaxe, Route, ShieldCheck, Truck, Users, Wallet, X } from 'lucide-react'
+import { BarChart3, Bell, TrendingUp, CalendarDays, BookOpen, Building2, ChevronDown, ChevronRight, Briefcase, Calculator, Crown, DatabaseBackup, Factory, Fuel, HardHat, FileText, HandCoins, LayoutDashboard, LogOut, Menu, Package, Pickaxe, Route, ShieldCheck, Truck, Users, Wallet, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth, ROLE_LABEL } from '../lib/auth'
 import { useAll } from '../lib/store'
@@ -38,6 +38,18 @@ const ITEM_ICON: Record<string, [ReactNode, string]> = {
   '/staff': [<Users size={18} />, 'bg-pink-100 text-pink-700'], '/reports': [<BarChart3 size={18} />, 'bg-yellow-100 text-yellow-700'],
   '/units': [<Building2 size={18} />, 'bg-slate-200 text-slate-700'], '/users': [<ShieldCheck size={18} />, 'bg-lime-100 text-lime-700'],
   '/backup': [<DatabaseBackup size={18} />, 'bg-fuchsia-100 text-fuchsia-700'],
+}
+
+const ROLE_BADGE: Record<string, { icon: typeof Crown; bg: string }> = {
+  owner: { icon: Crown, bg: 'from-amber-400 to-orange-500' },
+  manager: { icon: Briefcase, bg: 'from-indigo-400 to-indigo-600' },
+  accountant: { icon: Calculator, bg: 'from-emerald-400 to-emerald-600' },
+  employee: { icon: HardHat, bg: 'from-sky-400 to-blue-600' },
+}
+function RoleBadge({ role, size = 36 }: { role?: string; size?: number }) {
+  const b = ROLE_BADGE[role ?? 'employee'] ?? ROLE_BADGE.employee
+  const I = b.icon
+  return <span style={{ width: size, height: size }} className={cx('flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-inner', b.bg)}><I size={Math.round(size * 0.52)} strokeWidth={2.2} /></span>
 }
 
 export function Skyline({ className }: { className?: string }) {
@@ -88,7 +100,6 @@ export default function Layout() {
     const t = today()
     return pendingSales(d, scopeFn).filter(x => x.overdueDays > 0).length + pendingPurchases(d, scopeFn).filter(x => x.dueDate <= addDays(t, 2)).length + (dieselStats(d, scopeFn).stock < 500 ? 1 : 0)
   }, [d, scopeFn])
-  const initials = (user?.name || 'U').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
 
   const groupOf = (path: string) => GROUPS.find(g => g.items.some(it => it.to !== '/' && path.startsWith(it.to)))?.key ?? ''
   const [openGroup, setOpenGroup] = useState(groupOf(loc.pathname))
@@ -143,7 +154,7 @@ export default function Layout() {
   const signOut = (
     <div className="shrink-0 space-y-2 p-3">
       <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-2.5 py-2 ring-1 ring-slate-200">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">{initials}</span>
+        <RoleBadge role={user?.role} size={34} />
         <span className="min-w-0 flex-1"><span className="block truncate text-[12.5px] font-bold leading-tight text-slate-800">{user?.name}</span><span className="block text-[10.5px] leading-tight text-slate-500">{user && ROLE_LABEL[user.role]}</span></span>
         <button onClick={logout} title="Sign out" aria-label="Sign out" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"><LogOut size={16} /></button>
       </div>
@@ -188,9 +199,9 @@ export default function Layout() {
             </select>
             <button onClick={() => nav('/payments')} className="relative rounded-lg bg-white p-2 shadow-sm hover:bg-slate-50" aria-label="Alerts"><Bell size={20} />{alerts > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">{alerts}</span>}</button>
             <div className="relative">
-              <button onClick={() => setMenu(m => !m)} className="flex items-center gap-1.5 rounded-lg bg-white py-1 pl-1 pr-2 shadow-sm hover:bg-slate-50">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0b2a5b] text-xs font-bold text-white">{initials}</span>
-                <span className="hidden text-[13px] font-semibold sm:block">{user?.name}</span><ChevronDown size={15} className="text-slate-500" />
+              <button onClick={() => setMenu(m => !m)} title={user ? `${user.name} · ${ROLE_LABEL[user.role]}` : ''} aria-label="Account menu" className="flex items-center rounded-full bg-white p-1 shadow-md ring-2 ring-white/70 transition hover:scale-105">
+                <RoleBadge role={user?.role} />
+
               </button>
               {menu && (<><div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
                 <div className="pop absolute right-0 z-40 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-xl"><p className="px-3 py-1.5 text-sm font-bold">{user?.name}</p><p className="px-3 pb-2 text-xs text-slate-500">{user && ROLE_LABEL[user.role]}</p>
@@ -203,9 +214,10 @@ export default function Layout() {
             <TrendingUp size={34} className="shrink-0" />
             <div className="min-w-0 flex-1"><h1 className="text-lg font-extrabold sm:text-xl">Stone Crusher & Aggregate Manufacturing</h1><p className="text-sm text-blue-100">Grow Stronger&nbsp; • &nbsp;Track Better&nbsp; • &nbsp;Manage Smarter</p></div>
             <div className="flex flex-wrap gap-2 pr-1">
-              {myUnits.filter(u => u.type === 'manufacturing' && u.active !== false).map(u => { const on = effective === u.id; return (
-                <button key={u.id} onClick={() => setScope(on ? 'all' : u.id)} className={cx('flex items-center gap-2.5 rounded-xl px-3.5 py-1.5 text-left', on ? 'bg-blue-500 shadow-lg shadow-blue-900/40' : 'bg-[#1b4a94]/90 hover:bg-[#2559ad]')}>
-                  <Building2 size={24} /><span><span className="block text-[15px] font-extrabold leading-tight">{u.name}</span><span className="block text-[11px] leading-tight text-blue-100">{u.address.split(',')[0]}</span></span></button>) })}
+              {myUnits.filter(u => u.type === 'manufacturing' && u.active !== false).map((u, i) => { const on = effective === u.id; return (
+                <button key={u.id} onClick={() => setScope(on ? 'all' : u.id)} aria-pressed={on} className={cx('group flex items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 text-left shadow-lg ring-1 transition hover:-translate-y-0.5', on ? 'bg-white text-slate-900 ring-white' : 'bg-white/90 text-slate-800 ring-white/60 backdrop-blur hover:bg-white')}>
+                  <span className={cx('flex h-9 w-9 items-center justify-center rounded-full text-white shadow-md', i % 2 === 0 ? 'bg-gradient-to-br from-blue-500 to-blue-700' : 'bg-gradient-to-br from-emerald-500 to-teal-600')}><Building2 size={18} /></span>
+                  <span><span className="flex items-center gap-1.5 text-[14px] font-extrabold leading-tight">{u.name}<span className={cx('h-2 w-2 rounded-full', on ? 'bg-blue-500 ring-2 ring-blue-200' : 'bg-emerald-500')} /></span><span className="block text-[11px] font-medium leading-tight text-slate-500">{on ? 'Selected · tap to clear' : u.address.split(',')[0]}</span></span></button>) })}
             </div>
           </div>
         )}
