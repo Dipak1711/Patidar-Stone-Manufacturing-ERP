@@ -195,13 +195,6 @@ export default function Layout() {
                   <option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">This Week</option><option value="month">This Month</option><option value="year">This Year</option><option value="all">All Time</option>
                 </select></label>
             )}
-            <div className="hidden items-center gap-2 lg:flex">
-              {myUnits.filter(u => u.type === 'manufacturing' && u.active !== false).map((u, i) => { const on = effective === u.id; return (
-                <button key={u.id} onClick={() => setScope(on ? 'all' : u.id)} aria-pressed={on} title={on ? 'Showing this unit · click to show all' : `Show ${u.name} only`}
-                  className={cx('flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[13px] font-bold transition', on ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')}>
-                  <span className={cx('flex h-6 w-6 items-center justify-center rounded-full text-white', i % 2 === 0 ? 'bg-blue-600' : 'bg-emerald-600')}><Building2 size={13} /></span>{u.name}
-                </button>) })}
-            </div>
             <select value={effective} onChange={e => setScope(e.target.value)} className="max-w-[34vw] w-[112px] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[13px] font-semibold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-200 sm:max-w-none">
               {myUnits.length > 1 && <option value="all">All Units</option>}
               {myUnits.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
