@@ -188,11 +188,11 @@ export function RangeFilter({ value, onChange, options, inline }: { value: DateR
   const opts = RANGE_OPTS.filter(o => !options || options.includes(o.key))
   const { slot } = useContext(RangeSlotCtx)
   const body = (
-    <div className="col-span-2 flex flex-wrap items-center gap-2 no-print sm:col-span-1">
-      <label className="relative inline-flex w-full items-center sm:w-auto">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 no-print sm:flex-none">
+      <label className="relative inline-flex w-full min-w-0 items-center sm:w-auto">
         <CalendarDays size={16} className="pointer-events-none absolute left-3 text-blue-600" />
         <select value={value.key} onChange={e => onChange(makeRange(e.target.value as RangeKey, value.from, value.to))} aria-label="Period"
-          className="min-h-10 w-full cursor-pointer appearance-none sm:min-w-44 sm:w-auto rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm font-bold text-slate-800 shadow-[0_2px_8px_rgba(15,31,71,.06)] hover:border-blue-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100">
+          className="min-h-10 w-full cursor-pointer appearance-none sm:min-w-44 sm:w-auto rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-8 text-sm font-bold text-slate-800 shadow-[0_2px_8px_rgba(15,31,71,.06)] hover:border-blue-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100">
           {opts.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
         </select>
         <ChevronDown size={16} className="pointer-events-none absolute right-3 text-slate-400" />

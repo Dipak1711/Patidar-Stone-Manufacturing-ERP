@@ -87,25 +87,27 @@ export function DataTable<T>(p: Props<T>) {
   return (
     <div className="space-y-3">
       {!p.hideTools && (
-        <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-3 sm:flex sm:flex-wrap sm:items-center sm:px-4 shadow-[0_4px_14px_rgba(15,31,71,.06)] no-print">
-          <div className="relative col-span-2 min-w-[200px] sm:flex-1 sm:max-w-sm">
+        <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-3 sm:px-4 shadow-[0_4px_14px_rgba(15,31,71,.06)] no-print">
+          <div className="relative w-full sm:w-auto sm:min-w-[200px] sm:flex-1 sm:max-w-sm">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input className="inp !rounded-full !pl-9" placeholder={p.searchPlaceholder || 'Search...'} value={q} onChange={e => setQ(e.target.value)} />
           </div>
           {facets.map(f => (
             <select key={f.key} value={colFilter[f.key] || ''} onChange={e => setColFilter(c => ({ ...c, [f.key]: e.target.value }))} aria-label={f.label}
-              className={cx('min-h-10 w-full min-w-0 cursor-pointer rounded-xl border bg-white px-3 py-2 sm:w-auto text-sm font-semibold shadow-sm focus:outline-none focus:ring-4 focus:ring-blue-100', colFilter[f.key] ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:border-slate-300')}>
+              className={cx('min-h-10 min-w-0 flex-1 basis-[42%] cursor-pointer rounded-xl border bg-white px-3 py-2 sm:flex-none sm:basis-auto text-sm font-semibold shadow-sm focus:outline-none focus:ring-4 focus:ring-blue-100', colFilter[f.key] ? 'border-blue-400 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:border-slate-300')}>
               <option value="">All {f.label.replace(/ \/.*$/, '')}</option>
               {f.options.map(o => <option key={o} value={o}>{o}</option>)}
             </select>))}
           {Object.values(colFilter).some(Boolean) && <button onClick={() => setColFilter({})} className="rounded-lg px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50">Clear</button>}
-          {p.filters}
+          {p.filters && <div className="flex min-w-0 flex-1 basis-[42%] flex-wrap gap-2 sm:flex-none sm:basis-auto [&>select]:min-w-0 [&>select]:flex-1">{p.filters}</div>}
+          <div className="flex w-full items-center gap-2 sm:contents">
           <div ref={slotRef} className="contents" />
-          <div className="col-span-2 flex items-center justify-end gap-2 sm:ml-auto sm:gap-3">
+          <div className="ml-auto flex shrink-0 items-center justify-end gap-2 sm:gap-3">
             <span className="hidden text-sm text-slate-500 sm:block"><b className="text-slate-700">{filtered.length}</b> of {p.rows.length} {p.rows.length === 1 ? 'record' : 'records'}</span>
             {p.toolbar}
             <Button variant="secondary" size="sm" onClick={doCSV} title="Download for Excel" className="!border-emerald-200 !bg-emerald-50 !text-emerald-700 hover:!bg-emerald-100"><Download size={14} />Excel</Button>
             <Button variant="secondary" size="sm" onClick={() => window.print()} className="!border-indigo-200 !bg-indigo-50 !text-indigo-700 hover:!bg-indigo-100"><Printer size={14} />Print</Button>
+          </div>
           </div>
         </div>
       )}
@@ -140,7 +142,7 @@ export function DataTable<T>(p: Props<T>) {
                     const cell = (c: typeof cols[number]) => (
                       <div key={c.key} className={cx('min-w-0', txt(c).length > 28 && 'col-span-full')}>
                         <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{c.label}</dt>
-                        <dd className="break-words text-[13.5px] font-medium text-slate-800">{c.render ? c.render(r) : txt(c)}</dd>
+                        <dd className="break-words text-[13.5px] font-medium text-slate-800 [&_span]:!whitespace-normal">{c.render ? c.render(r) : txt(c)}</dd>
                       </div>)
                     return (
                       <>
