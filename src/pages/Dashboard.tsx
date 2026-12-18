@@ -36,6 +36,24 @@ function Spark({ data, color }: { data: number[]; color: string }) {
   return <svg viewBox={`0 0 ${w} ${h}`} className="h-6 w-11 shrink-0" preserveAspectRatio="none"><polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }
 
+/** hover card for the Production Trend chart */
+function TrendTip({ active, payload }: { active?: boolean; payload?: any[] }) {
+  if (!active || !payload?.length) return null
+  const rows = [{ name: 'Mining', color: '#2563eb' }, { name: 'Production', color: '#f59e0b' }].map(r => ({ ...r, v: payload.find(p => p.dataKey === r.name)?.value ?? 0 }))
+  return (
+    <div className="min-w-[190px] rounded-xl border border-slate-200 bg-white p-3 shadow-[0_10px_30px_rgba(15,31,71,.16)]">
+      <p className="mb-2 border-b border-slate-100 pb-2 text-[13px] font-bold text-slate-800">{payload[0].payload.full}</p>
+      <div className="space-y-1.5">
+        {rows.map(r => (
+          <div key={r.name} className="flex items-center justify-between gap-6 text-[13px]">
+            <span className="flex items-center gap-2 font-medium text-slate-500"><span className="h-2.5 w-2.5 rounded-full" style={{ background: r.color }} />{r.name}</span>
+            <span className="font-bold text-slate-800">{Number(r.v).toLocaleString('en-IN')} <span className="text-xs font-semibold text-slate-400">T</span></span>
+          </div>))}
+      </div>
+    </div>
+  )
+}
+
 export default function Dashboard() {
   const pg = usePage('dashboard')
   const { d } = pg
@@ -116,13 +134,13 @@ export default function Dashboard() {
   }
 
   const trend = useMemo(() => {
-    const out: { m: string; Mining: number; Production: number }[] = []
+    const out: { m: string; full: string; Mining: number; Production: number }[] = []
     const now = new Date()
     for (let i = months - 1; i >= 0; i--) {
       const dt = new Date(now.getFullYear(), now.getMonth() - i, 1)
       const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
       const f = (a: any) => a.date.startsWith(key) && sc(a.unitId)
-      out.push({ m: dt.toLocaleString('en', { month: 'short' }), Mining: Math.round(sum(d.mining_entries.filter(f), x => x.tons)), Production: Math.round(sum(d.production_entries.filter(f), x => x.totalOutput)) })
+      out.push({ m: dt.toLocaleString('en', { month: 'short' }), full: dt.toLocaleString('en', { month: 'long', year: 'numeric' }), Mining: Math.round(sum(d.mining_entries.filter(f), x => x.tons)), Production: Math.round(sum(d.production_entries.filter(f), x => x.totalOutput)) })
     }
     return out
   }, [d, months, sc])
@@ -207,7 +225,7 @@ export default function Dashboard() {
 
       <div className="grid flex-1 gap-3 xl:grid-cols-[38fr_29fr_33fr]">
         <Section icon={<BarChart3 size={15} />} title="Production Trend" tone="green" action={<div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-bold">{[3, 6, 12].map(m => <button key={m} onClick={() => setMonths(m)} className={cx('rounded-md px-2.5 py-1', months === m ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')}>{m === 12 ? '1Y' : `${m}M`}</button>)}</div>}>
-          <div className="min-h-32 flex-1 p-1"><ResponsiveContainer width="100%" height="100%"><BarChart data={trend} margin={{ left: 0, right: 8 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="m" tick={{ fontSize: 12 }} /><YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(v))} width={40} axisLine={false} tickLine={false} /><Tooltip /><Legend /><Bar dataKey="Mining" fill="#2563eb" radius={[4, 4, 0, 0]} /><Bar dataKey="Production" fill="#f59e0b" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
+          <div className="min-h-32 flex-1 p-1"><ResponsiveContainer width="100%" height="100%"><BarChart data={trend} margin={{ left: 0, right: 8 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="m" tick={{ fontSize: 12 }} /><YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(v))} width={40} axisLine={false} tickLine={false} /><Tooltip content={<TrendTip />} cursor={{ fill: 'rgba(37,99,235,.06)' }} /><Legend iconType="circle" iconSize={8} /><Bar dataKey="Mining" fill="#2563eb" radius={[4, 4, 0, 0]} /><Bar dataKey="Production" fill="#f59e0b" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
         </Section>
         <Section icon={<Bell size={15} />} title="Pending Payments & Alerts" tone="amber" action={<button onClick={() => nav('/payments')} className="whitespace-nowrap text-xs font-semibold text-blue-600 hover:text-blue-800">View All →</button>}>
           <div className="flex flex-1 flex-col divide-y divide-slate-100">{alerts.map(([ic, label, n, tone, go]) => <button key={label} onClick={() => nav(go)} className="flex w-full flex-1 items-center gap-2.5 px-3 py-0 text-left hover:bg-slate-50"><span>{ic}</span><span className="flex-1 text-[13px] font-semibold leading-tight">{label}</span><span className={cx('min-w-9 rounded-full px-2.5 text-center text-[13px] font-bold', tone)}>{n}</span></button>)}</div>
