@@ -8,10 +8,11 @@ import { book, dieselStats, partyBalances, pendingPurchases, pendingSales, profi
 import type { DateRange } from '../lib/utils'
 import { addDays, cx, fmtDate, inRange, lakh, makeRange, money, round2, sum, today, tonsFmt } from '../lib/utils'
 
-function Section({ icon, title, action, children, className }: { icon: ReactNode; title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+const TONES: Record<string, [string, string]> = new Proxy({}, { get: () => ['bg-white border-b border-slate-100', 'bg-blue-50 text-blue-600'] })
+function Section({ icon, title, action, children, className, tone = 'blue' }: { icon: ReactNode; title: string; action?: ReactNode; children: ReactNode; className?: string; tone?: string }) {
   return (
     <div className={cx('flex flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-[0_4px_14px_rgba(15,31,71,.10)]', className)}>
-      <div className="flex items-center justify-between bg-[#0e1f47] px-4 py-2 text-white"><h3 className="flex items-center gap-2.5 whitespace-nowrap text-sm font-bold"><span>{icon}</span>{title}</h3>{action}</div>
+      <div className={cx('flex items-center justify-between px-3.5 py-1 text-slate-800', TONES[tone][0])}><h3 className="flex items-center gap-2.5 whitespace-nowrap text-sm font-bold"><span className={cx('flex h-6 w-6 items-center justify-center rounded-lg', TONES[tone][1])}>{icon}</span>{title}</h3>{action}</div>
       {children}
     </div>
   )
@@ -49,12 +50,12 @@ export default function Dashboard() {
   for (let i = 0; i < 60 && !anyOn(t); i++) t = addDays(t, -1)
   if (!anyOn(t)) t = today0
   const kpis = [
-    { k: 'sales', label: "Today's Sales", icon: <IndianRupee size={24} />, fmt: (v: number) => lakh(v), bg: 'from-blue-50 to-blue-100 border-blue-200', ic: 'rounded-full bg-blue-600 p-2.5 text-white', lb: 'text-slate-700', sp: '#2563eb', go: '/sales' },
-    { k: 'exp', label: "Today's Expenses", icon: <Wallet size={26} />, fmt: (v: number) => lakh(v), bg: 'from-rose-50 to-rose-100 border-rose-200', ic: 'text-red-600', lb: 'text-red-600', sp: '#dc2626', go: '/expenses' },
-    { k: 'mining', label: "Today's Mining", icon: <Pickaxe size={26} />, fmt: (v: number) => `${Math.round(v).toLocaleString('en-IN')} MT`, bg: 'from-emerald-50 to-emerald-100 border-emerald-200', ic: 'text-emerald-600', lb: 'text-slate-700', sp: '#059669', go: '/mining' },
-    { k: 'prod', label: "Today's Production", icon: <Factory size={26} />, fmt: (v: number) => `${Math.round(v).toLocaleString('en-IN')} MT`, bg: 'from-violet-50 to-violet-100 border-violet-200', ic: 'text-violet-600', lb: 'text-slate-700', sp: '#7c3aed', go: '/plant' },
-    { k: 'trips', label: "Today's Trips", icon: <Truck size={26} />, fmt: (v: number) => String(v), bg: 'from-cyan-50 to-cyan-100 border-cyan-200', ic: 'text-cyan-600', lb: 'text-slate-700', sp: '#0891b2', go: '/vehicles' },
-    { k: 'diesel', label: 'Diesel Consumed', icon: <Fuel size={26} />, fmt: (v: number) => `${Math.round(v).toLocaleString('en-IN')} L`, bg: 'from-orange-50 to-orange-100 border-orange-200', ic: 'text-orange-500', lb: 'text-slate-700', sp: '#ea580c', go: '/diesel' },
+    { k: 'sales', label: "Today's Sales", icon: <IndianRupee size={22} />, fmt: (v: number) => lakh(v), bg: '', ic: 'rounded-xl bg-blue-50 p-2 text-blue-600', lb: 'text-slate-500', sp: '#3b82f6', go: '/sales' },
+    { k: 'exp', label: "Today's Expenses", icon: <Wallet size={22} />, fmt: (v: number) => lakh(v), bg: '', ic: 'rounded-xl bg-blue-50 p-2 text-blue-600', lb: 'text-slate-500', sp: '#3b82f6', go: '/expenses' },
+    { k: 'mining', label: "Today's Mining", icon: <Pickaxe size={22} />, fmt: (v: number) => `${Math.round(v).toLocaleString('en-IN')} MT`, bg: '', ic: 'rounded-xl bg-blue-50 p-2 text-blue-600', lb: 'text-slate-500', sp: '#3b82f6', go: '/mining' },
+    { k: 'prod', label: "Today's Production", icon: <Factory size={22} />, fmt: (v: number) => `${Math.round(v).toLocaleString('en-IN')} MT`, bg: '', ic: 'rounded-xl bg-blue-50 p-2 text-blue-600', lb: 'text-slate-500', sp: '#3b82f6', go: '/plant' },
+    { k: 'trips', label: "Today's Trips", icon: <Truck size={22} />, fmt: (v: number) => String(v), bg: '', ic: 'rounded-xl bg-blue-50 p-2 text-blue-600', lb: 'text-slate-500', sp: '#3b82f6', go: '/vehicles' },
+    { k: 'diesel', label: 'Diesel Consumed', icon: <Fuel size={22} />, fmt: (v: number) => `${Math.round(v).toLocaleString('en-IN')} L`, bg: '', ic: 'rounded-xl bg-blue-50 p-2 text-blue-600', lb: 'text-slate-500', sp: '#3b82f6', go: '/diesel' },
   ].map(c => {
     const series = Array.from({ length: 7 }, (_, i) => dayVal(addDays(t, i - 6), c.k))
     const now = series[6], prev = series[5]
@@ -66,14 +67,14 @@ export default function Dashboard() {
   const con = sum(partyBalances(d, 'contractor', sc).filter(x => x.balance > 0), x => x.balance)
   const stf = partyBalances(d, 'employee', sc).filter(x => x.balance > 0)
   const cash = book(d, 'cash', sc).closing, bank = book(d, 'bank', sc).closing
-  const F = { fill: 'currentColor', fillOpacity: 0.9, strokeWidth: 1.4 }
+  const F = { strokeWidth: 1.8 }
   const fin = [
-    { label: 'Customer Receivables', v: recv, icon: <Users size={24} {...F} />, c: 'bg-emerald-50 text-emerald-600', go: '/payments' },
-    { label: 'Supplier Payables', v: sup, icon: <Handshake size={24} {...F} fillOpacity={0.15} strokeWidth={2.2} />, c: 'bg-rose-50 text-red-600', go: '/payments' },
-    { label: 'Contractor Pending', v: con, icon: <HardHat size={24} {...F} fillOpacity={0.85} />, c: 'bg-blue-50 text-blue-600', go: '/payments' },
-    { label: 'Staff Salary Pending', v: sum(stf, x => x.balance), icon: <Users size={24} {...F} />, c: 'bg-orange-50 text-orange-500', go: '/staff' },
-    { label: 'Cash Balance', v: cash, icon: <Banknote size={24} {...F} fillOpacity={0.85} />, c: 'bg-emerald-50 text-emerald-700', go: '/accounting' },
-    { label: 'Bank Balance', v: bank, icon: <Landmark size={24} {...F} fillOpacity={0.85} />, c: 'bg-violet-50 text-violet-700', go: '/accounting' },
+    { label: 'Customer Receivables', v: recv, icon: <Users size={24} {...F} />, c: 'bg-slate-50 text-blue-600 ring-1 ring-slate-100', go: '/payments' },
+    { label: 'Supplier Payables', v: sup, icon: <Handshake size={24} {...F} />, c: 'bg-slate-50 text-blue-600 ring-1 ring-slate-100', go: '/payments' },
+    { label: 'Contractor Pending', v: con, icon: <HardHat size={24} {...F} />, c: 'bg-slate-50 text-blue-600 ring-1 ring-slate-100', go: '/payments' },
+    { label: 'Staff Salary Pending', v: sum(stf, x => x.balance), icon: <Users size={24} {...F} />, c: 'bg-slate-50 text-blue-600 ring-1 ring-slate-100', go: '/staff' },
+    { label: 'Cash Balance', v: cash, icon: <Banknote size={24} {...F} />, c: 'bg-slate-50 text-blue-600 ring-1 ring-slate-100', go: '/accounting' },
+    { label: 'Bank Balance', v: bank, icon: <Landmark size={24} {...F} />, c: 'bg-slate-50 text-blue-600 ring-1 ring-slate-100', go: '/accounting' },
   ]
 
   const mUnits = d.manufacturing_units.filter(u => pg.unitIds.includes(u.id) && u.active !== false && u.type === 'manufacturing')
@@ -85,12 +86,12 @@ export default function Dashboard() {
       ['Mining', tonsFmt(Math.round(sum(d.mining_entries.filter(f), x => x.tons))), <Pickaxe size={15} className="text-blue-700" />],
       ['Production', tonsFmt(Math.round(sum(d.production_entries.filter(f), x => x.totalOutput))), <Factory size={15} className="text-blue-700" />],
       ['Sales', lakh(sum(d.sales_invoices.filter(f), x => x.total)), <IndianRupee size={15} className="text-blue-700" />],
-      ['Expenses', lakh(p.expenses), <Wallet size={15} className="text-orange-500" />],
+      ['Expenses', lakh(p.expenses), <Wallet size={15} className="text-blue-700" />],
       ['Trips', String(sum(d.transport_entries.filter(f), x => x.trips)), <Truck size={15} className="text-blue-700" />],
     ]
     return (
       <div key={u.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className={cx('flex items-center justify-between px-3 py-1.5 text-sm font-bold text-white', i % 2 === 0 ? 'bg-gradient-to-r from-blue-700 to-blue-500' : 'bg-gradient-to-r from-orange-600 to-orange-400')}>
+        <div className={cx('flex items-center justify-between px-3 py-1.5 text-sm font-bold text-white', 'bg-gradient-to-r from-blue-700 to-blue-500')}>
           <span className="truncate">{u.name} – {u.address.split(',')[0]}</span><span className="rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs">Active</span></div>
         <div className="flex gap-2.5 p-2.5">
           <img src={`${import.meta.env.BASE_URL}img/unit${i % 2 === 0 ? 1 : 2}.jpg`} alt="" className="hidden w-24 shrink-0 self-stretch rounded-lg object-cover sm:block" />
@@ -116,11 +117,11 @@ export default function Dashboard() {
   const expiring = d.vehicles.filter(v => sc(v.unitId) && v.insuranceExpiry && v.insuranceExpiry <= addDays(today0, 30))
   const diesel = dieselStats(d, sc)
   const alerts: [ReactNode, string, string | number, string, string][] = [
-    [<Truck size={18} className="text-red-600" />, 'Supplier Payments Due', pp.length, pp.length ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700', '/payments'],
-    [<Users size={18} className="text-orange-500" />, 'Customer Outstanding Bills', ps.length, 'bg-amber-100 text-amber-800', '/payments'],
-    [<FileText size={18} className="text-blue-600" />, 'Staff Salaries Pending', stf.length, 'bg-slate-100 text-slate-700', '/staff'],
-    [<Wrench size={18} className="text-emerald-600" />, 'Vehicle Insurance Due', expiring.length, expiring.length ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700', '/vehicles'],
-    [<Info size={18} className="text-emerald-600" />, 'Diesel Stock Low (< 500L)', diesel.stock < 500 ? 'Yes' : 'No', diesel.stock < 500 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700', '/diesel'],
+    [<Truck size={18} className="text-slate-500" />, 'Supplier Payments Due', pp.length, pp.length ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700', '/payments'],
+    [<Users size={18} className="text-slate-500" />, 'Customer Outstanding Bills', ps.length, 'bg-amber-100 text-amber-800', '/payments'],
+    [<FileText size={18} className="text-slate-500" />, 'Staff Salaries Pending', stf.length, 'bg-slate-100 text-slate-700', '/staff'],
+    [<Wrench size={18} className="text-slate-500" />, 'Vehicle Insurance Due', expiring.length, expiring.length ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700', '/vehicles'],
+    [<Info size={18} className="text-slate-500" />, 'Diesel Stock Low (< 500L)', diesel.stock < 500 ? 'Yes' : 'No', diesel.stock < 500 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700', '/diesel'],
   ]
   const recent = useMemo(() => {
     const r: { date: string; text: string; amount: number; status: string; at: string }[] = []
@@ -140,19 +141,19 @@ export default function Dashboard() {
   const pPct = pPrev > 0 ? ((pNow - pPrev) / pPrev) * 100 : null
 
   const quick: [string, ReactNode, string, string, ModuleKeyT][] = [
-    ['Add Expense', <Wallet size={18} />, 'expense', 'from-blue-600 to-blue-500', 'expenses'],
-    ['Create Invoice', <FileText size={22} />, '/sales?new=1', 'from-emerald-600 to-emerald-500', 'sales'],
-    ['Mining Entry', <Pickaxe size={22} />, '/mining?add=1', 'from-violet-600 to-violet-500', 'mining'],
-    ['Production Entry', <Factory size={22} />, '/plant?add=1', 'from-orange-600 to-orange-400', 'plant'],
-    ['Add Trip', <Truck size={22} />, '/vehicles?add=1', 'from-cyan-600 to-cyan-500', 'vehicles'],
-    ['Record Payment', <Coins size={22} />, '/payments', 'from-slate-700 to-slate-600', 'payments'],
+    ['Add Expense', <Wallet size={22} />, 'expense', '', 'expenses'],
+    ['Create Invoice', <FileText size={22} />, '/sales?new=1', '', 'sales'],
+    ['Mining Entry', <Pickaxe size={22} />, '/mining?add=1', '', 'mining'],
+    ['Production Entry', <Factory size={22} />, '/plant?add=1', '', 'plant'],
+    ['Add Trip', <Truck size={22} />, '/vehicles?add=1', '', 'vehicles'],
+    ['Record Payment', <Coins size={22} />, '/payments', '', 'payments'],
   ]
 
   return (
     <div className="flex min-h-full flex-col gap-2.5">
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
         {kpis.map(c => (
-          <button key={c.k} onClick={() => nav(c.go)} className={cx('rounded-2xl border bg-gradient-to-br px-3 py-2 text-left shadow-sm transition hover:shadow-md', c.bg)}>
+          <button key={c.k} onClick={() => nav(c.go)} className={cx('rounded-2xl border border-slate-200/80 bg-white px-3 py-1.5 text-left shadow-[0_2px_8px_rgba(15,31,71,.06)] transition hover:border-blue-300 hover:shadow-md', c.bg)}>
             <div className="flex items-center gap-3"><span className={cx('shrink-0', c.ic)}>{c.icon}</span><div className="min-w-0"><p className="truncate text-xl font-extrabold leading-tight text-slate-900">{c.fmt(c.now)}</p><p className={cx('text-xs font-medium leading-tight', c.lb)}>{c.label}</p></div></div>
             <div className="mt-1 flex items-end justify-between"><span className={cx('flex items-center gap-0.5 text-sm font-bold', c.pct === null ? 'text-slate-400' : c.pct >= 0 ? 'text-emerald-600' : 'text-red-600')}>{c.pct === null ? '—' : <>{c.pct >= 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}{Math.abs(Math.round(c.pct))}%</>}</span><Spark data={c.series} color={c.sp} /></div>
           </button>
@@ -161,7 +162,7 @@ export default function Dashboard() {
 
 
       <div className="grid gap-2.5 xl:grid-cols-[42fr_58fr]">
-        <Section icon={<ChartNoAxesColumn size={20} strokeWidth={3} />} title="Financial Overview" action={<button onClick={() => nav('/accounting')} className="whitespace-nowrap text-[13px] font-bold text-sky-300 hover:text-white">View Details →</button>}>
+        <Section icon={<ChartNoAxesColumn size={16} strokeWidth={3} />} title="Financial Overview" action={<button onClick={() => nav('/accounting')} className="whitespace-nowrap text-[13px] font-bold text-blue-600 hover:text-blue-800">View Details →</button>}>
           <div className="grid flex-1 grid-cols-3 content-center px-1 py-1 sm:grid-cols-6">
             {fin.map((f, n) => (
               <button key={f.label} onClick={() => nav(f.go)} className="relative flex flex-col items-center gap-1.5 px-1 pb-3 pt-2 text-center transition hover:bg-slate-50/70">
@@ -174,19 +175,19 @@ export default function Dashboard() {
             ))}
           </div>
         </Section>
-        <Section icon={<Building2 size={18} />} title="Manufacturing Units Summary" >
+        <Section icon={<Building2 size={15} />} title="Manufacturing Units Summary" tone="indigo" >
           <div className="grid gap-2.5 p-2.5 md:grid-cols-2">{mUnits.map(unitCard)}</div>
         </Section>
       </div>
 
       <div className="grid flex-1 gap-2.5 xl:grid-cols-[38fr_29fr_33fr]">
-        <Section icon={<BarChart3 size={18} />} title="Production Trend" action={<div className="flex rounded-lg bg-white/10 p-0.5 text-xs font-bold">{[3, 6, 12].map(m => <button key={m} onClick={() => setMonths(m)} className={cx('rounded-md px-2.5 py-1', months === m ? 'bg-blue-500' : 'text-blue-100')}>{m === 12 ? '1Y' : `${m}M`}</button>)}</div>}>
-          <div className="min-h-32 flex-1 p-1"><ResponsiveContainer width="100%" height="100%"><BarChart data={trend} margin={{ left: 0, right: 8 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="m" tick={{ fontSize: 12 }} /><YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(v))} width={40} axisLine={false} tickLine={false} /><Tooltip /><Legend /><Bar dataKey="Mining" fill="#2563eb" radius={[4, 4, 0, 0]} /><Bar dataKey="Production" fill="#f97316" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
+        <Section icon={<BarChart3 size={15} />} title="Production Trend" tone="green" action={<div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-bold">{[3, 6, 12].map(m => <button key={m} onClick={() => setMonths(m)} className={cx('rounded-md px-2.5 py-1', months === m ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')}>{m === 12 ? '1Y' : `${m}M`}</button>)}</div>}>
+          <div className="min-h-32 flex-1 p-1"><ResponsiveContainer width="100%" height="100%"><BarChart data={trend} margin={{ left: 0, right: 8 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="m" tick={{ fontSize: 12 }} /><YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(v))} width={40} axisLine={false} tickLine={false} /><Tooltip /><Legend /><Bar dataKey="Mining" fill="#2563eb" radius={[4, 4, 0, 0]} /><Bar dataKey="Production" fill="#93c5fd" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
         </Section>
-        <Section icon={<Bell size={18} />} title="Pending Payments & Alerts" action={<button onClick={() => nav('/payments')} className="whitespace-nowrap text-xs font-semibold text-sky-200 hover:text-white">View All →</button>}>
+        <Section icon={<Bell size={15} />} title="Pending Payments & Alerts" tone="amber" action={<button onClick={() => nav('/payments')} className="whitespace-nowrap text-xs font-semibold text-blue-600 hover:text-blue-800">View All →</button>}>
           <div className="flex flex-1 flex-col divide-y divide-slate-100">{alerts.map(([ic, label, n, tone, go]) => <button key={label} onClick={() => nav(go)} className="flex w-full flex-1 items-center gap-2.5 px-3 py-1 text-left hover:bg-slate-50"><span>{ic}</span><span className="flex-1 text-[13px] font-semibold leading-tight">{label}</span><span className={cx('min-w-9 rounded-full px-2.5 text-center text-[13px] font-bold', tone)}>{n}</span></button>)}</div>
         </Section>
-        <Section icon={<Clock size={18} />} title="Recent Transactions" action={<button onClick={() => nav('/accounting')} className="whitespace-nowrap text-xs font-semibold text-sky-200 hover:text-white">View All →</button>}>
+        <Section icon={<Clock size={15} />} title="Recent Transactions" tone="violet" action={<button onClick={() => nav('/accounting')} className="whitespace-nowrap text-xs font-semibold text-blue-600 hover:text-blue-800">View All →</button>}>
           <div className="flex-1 overflow-hidden"><table className="h-full w-full text-xs"><thead><tr className="text-left text-xs text-slate-500"><th className="px-2 py-2">Date</th><th className="px-2 py-2">Particulars</th><th className="px-2 py-2 text-right">Amount</th><th className="px-2 py-2">Status</th></tr></thead>
             <tbody className="divide-y divide-slate-100">{recent.map((r, i) => <tr key={i}><td className="whitespace-nowrap px-2 py-1.5">{shortDate(r.date)}</td><td className="whitespace-nowrap px-2 py-1.5">{r.text}</td><td className="whitespace-nowrap px-2 py-1.5 text-right font-semibold">{money(Math.round(r.amount))}</td><td className="px-2 py-1.5"><span className={cx('rounded-full px-2 py-0.5 text-[11px] font-bold', stTone(r.status))}>{r.status === 'Partly Paid' ? 'Partial' : r.status}</span></td></tr>)}
               {recent.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-500">No transactions yet</td></tr>}</tbody></table></div>
@@ -194,17 +195,17 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-2.5 xl:grid-cols-[75fr_25fr]">
-        <Section icon={<Zap size={18} />} title="Quick Actions" >
+        <Section icon={<Zap size={15} />} title="Quick Actions" tone="sky" >
           <div className="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {quick.filter(([, , , , m]) => pg.can(m, 'add') || m === 'payments' && pg.can('payments')).map(([label, ic, to, grad]) => (
-              <button key={label} onClick={() => (to === 'expense' ? setExOpen(true) : nav(to))} className={cx('flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-gradient-to-b px-2 py-2 text-[13px] font-bold text-white shadow-md transition hover:brightness-110 active:scale-95', grad)}>{ic}{label}</button>
+              <button key={label} onClick={() => (to === 'expense' ? setExOpen(true) : nav(to))} className={cx('flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-blue-100 bg-blue-50 px-2 py-2 text-[13px] font-bold text-blue-700 transition hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-95', grad)}>{ic}{label}</button>
             ))}
           </div>
         </Section>
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b2a5b] to-[#123a78] p-3 text-white shadow-lg">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 to-blue-500 p-3 text-white shadow-lg">
           <div className="relative flex items-center gap-4"><LineChart size={44} className="shrink-0 text-white" />
             <div><p className="text-base font-extrabold">{pNow >= 0 ? 'Business is on track!' : 'Costs are higher than income'}</p><p className="text-sm text-blue-100">Total Profit (This Month)</p>
-              <p className={cx('text-xl font-extrabold', pNow >= 0 ? 'text-emerald-400' : 'text-red-300')}>{lakh(pNow)} {pPct !== null && <span className="text-base">{pPct >= 0 ? '↑' : '↓'} {Math.abs(Math.round(pPct))}%</span>}</p></div></div>
+              <p className={cx('text-xl font-extrabold', pNow >= 0 ? 'text-emerald-300' : 'text-red-300')}>{lakh(pNow)} {pPct !== null && <span className="text-base">{pPct >= 0 ? '↑' : '↓'} {Math.abs(Math.round(pPct))}%</span>}</p></div></div>
         </div>
       </div>
       <ExpenseFormModal pg={pg} open={exOpen} onClose={() => setExOpen(false)} />
