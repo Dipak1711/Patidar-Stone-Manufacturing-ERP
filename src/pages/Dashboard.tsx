@@ -181,6 +181,10 @@ export default function Dashboard() {
     ['Record Payment', <Coins size={22} />, '/payments', 'violet', 'payments'],
   ]
 
+  const quickBtns = quick.filter(([, , , , m]) => pg.can(m, 'add') || m === 'payments' && pg.can('payments')).map(([label, ic, to, grad]) => (
+    <button key={label} onClick={() => (to === 'expense' ? setExOpen(true) : nav(to))} className={cx('flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[13px] font-bold transition hover:-translate-y-0.5 hover:shadow-md active:scale-95', QC[grad])}>{ic}{label}</button>
+  ))
+
   return (
     <div className="flex min-h-full flex-col gap-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -218,9 +222,18 @@ export default function Dashboard() {
             })}
           </div>
         </Section>
+        {mUnits.length === 1 ? (
+          <div className="grid flex-1 gap-3 lg:grid-cols-2">{mUnits.map(unitCard)}
+            <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-3 shadow-[0_4px_14px_rgba(15,31,71,.10)]">
+              <p className="mb-2 text-sm font-bold text-slate-800">Quick Actions</p>
+              <div className="grid flex-1 grid-cols-2 gap-2.5">{quickBtns}</div>
+            </div>
+          </div>
+        ) : (
         <Section icon={<Building2 size={15} />} title="Manufacturing Units Summary" tone="indigo" >
           <div className="grid flex-1 gap-3 p-2.5 md:grid-cols-2">{mUnits.map(unitCard)}</div>
         </Section>
+        )}
       </div>
 
       <div className="grid flex-1 gap-3 xl:grid-cols-[38fr_29fr_33fr]">
@@ -237,14 +250,12 @@ export default function Dashboard() {
         </Section>
       </div>
 
-      <div className="grid gap-3 xl:grid-cols-[75fr_25fr]">
-        <Section icon={<Zap size={15} />} title="Quick Actions" tone="sky" >
+      <div className={cx('grid gap-3', mUnits.length > 1 && 'xl:grid-cols-[75fr_25fr]')}>
+        {mUnits.length > 1 && <Section icon={<Zap size={15} />} title="Quick Actions" tone="sky" >
           <div className="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 lg:grid-cols-6">
-            {quick.filter(([, , , , m]) => pg.can(m, 'add') || m === 'payments' && pg.can('payments')).map(([label, ic, to, grad]) => (
-              <button key={label} onClick={() => (to === 'expense' ? setExOpen(true) : nav(to))} className={cx('flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[13px] font-bold transition hover:-translate-y-0.5 hover:shadow-md active:scale-95', QC[grad])}>{ic}{label}</button>
-            ))}
+            {quickBtns}
           </div>
-        </Section>
+        </Section>}
         <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-500 px-4 py-2.5 text-white shadow-lg">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15"><LineChart size={24} /></span>
           <div className="min-w-0"><p className="truncate text-[13px] font-bold text-blue-100">{pNow >= 0 ? 'Business is on track!' : 'Costs are higher than income'}</p>
